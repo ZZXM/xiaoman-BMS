@@ -38,6 +38,19 @@ export default function LoginPage() {
       localStorage.setItem('user', JSON.stringify(result.data.user));
       localStorage.setItem('token', result.data.token);
       
+      // 获取用户权限
+      try {
+        const permRes = await fetch('/api/role-permissions', {
+          headers: { 'Authorization': `Bearer ${result.data.token}` }
+        });
+        const permData = await permRes.json();
+        if (permData.success) {
+          localStorage.setItem('permissions', JSON.stringify(permData.data[result.data.user.role] || []));
+        }
+      } catch (e) {
+        console.error('获取权限失败', e);
+      }
+      
       router.push('/dashboard');
     } catch (err) {
       setError('网络错误，请稍后重试');

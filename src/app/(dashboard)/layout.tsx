@@ -16,18 +16,18 @@ import {
   LogOut,
   Menu,
   X,
-  CreditCard,
+  Shield,
 } from 'lucide-react';
 
 const navigation = [
-  { name: '仪表盘', href: '/dashboard', icon: LayoutDashboard },
-  { name: '收入记录', href: '/incomes', icon: Wallet },
-  { name: '支出记录', href: '/expenses', icon: Receipt },
-  { name: '商品管理', href: '/products', icon: Package },
-  { name: '进出货', href: '/stock', icon: ShoppingCart },
-  { name: '统计报表', href: '/statistics', icon: BarChart3 },
-  { name: '用户管理', href: '/users', icon: Users },
-  { name: '系统设置', href: '/settings', icon: Settings },
+  { name: '仪表盘', href: '/dashboard', icon: LayoutDashboard, permission: 'dashboard' },
+  { name: '收入记录', href: '/incomes', icon: Wallet, permission: 'incomes' },
+  { name: '支出记录', href: '/expenses', icon: Receipt, permission: 'expenses' },
+  { name: '商品管理', href: '/products', icon: Package, permission: 'products' },
+  { name: '进出货', href: '/stock', icon: ShoppingCart, permission: 'stock' },
+  { name: '统计报表', href: '/statistics', icon: BarChart3, permission: 'statistics' },
+  { name: '用户管理', href: '/users', icon: Users, permission: 'users' },
+  { name: '系统设置', href: '/settings', icon: Settings, permission: 'settings' },
 ];
 
 export default function DashboardLayout({
@@ -38,11 +38,13 @@ export default function DashboardLayout({
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<any>(null);
+  const [permissions, setPermissions] = useState<string[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     const userStr = localStorage.getItem('user');
     const token = localStorage.getItem('token');
+    const permStr = localStorage.getItem('permissions');
     
     if (!userStr || !token) {
       router.push('/login');
@@ -50,13 +52,23 @@ export default function DashboardLayout({
     }
     
     setUser(JSON.parse(userStr));
+    if (permStr) {
+      setPermissions(JSON.parse(permStr));
+    }
   }, [router]);
 
   const handleLogout = () => {
     localStorage.removeItem('user');
     localStorage.removeItem('token');
+    localStorage.removeItem('permissions');
     router.push('/login');
   };
+
+  // 根据权限过滤菜单
+  const filteredNav = navigation.filter(item => {
+    if (!item.permission) return true;
+    return permissions.includes(item.permission);
+  });
 
   if (!user) {
     return (
@@ -96,7 +108,7 @@ export default function DashboardLayout({
 
           {/* 导航菜单 */}
           <nav className="flex-1 px-4 py-4 space-y-1 overflow-y-auto">
-            {navigation.map((item) => {
+            {filteredNav.map((item) => {
               const isActive = pathname === item.href || pathname.startsWith(item.href + '/');
               return (
                 <Link

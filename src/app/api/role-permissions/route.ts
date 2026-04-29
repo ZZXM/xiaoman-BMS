@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@/storage/database/supabase-client';
+
+export async function GET(request: NextRequest) {
+  try {
+    const supabase = createClient();
+    
+    const { data: permissions, error } = await supabase
+      .from('role_permissions')
+      .select('role_code, permission_code');
+    
+    if (error) {
+      return NextResponse.json({ error: '获取权限失败' }, { status: 500 });
+    }
+    
+    // 转换为角色 -> 权限列表的映射
+    const rolePermMap: Record<string, string[]> = {};
+    (permissions || []).forEach((item: { role_code: string; permission_code: string }) => {
+      if (!rolePermMap[item.role_code]) {
+        rolePermMap[item.role_code] = [];
+      }
+      rolePermMap[item.role_code].push(item.permission_code);
+    });
+    
+    return NextResponse.json({ success: true, data: rolePermMap });
+  } catch (error) {
+    return NextResponse.json({ error: '获取权限失败' }, { status: 500 });
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  try {
+    const supabase = createClient();
+    const body = await request.json();
+    const { role_code, permissions } = body;
+    
+    if (!role_code) {
+      return NextResponse.json({ error: '角色编码不能为空' }, { status: 400 });
+    }
+    
+    // 删除该角色的所有权限
+    await supabase
+      .from('role_permissions')
+      .delete()
+      .eq('role_code', role_code);
+    
+    // 添加新权限
+    if (permissions && permissions.length > 0) {
+      const insertData = permissions.map((perm: string) => ({
+        role_code,
+        permission_code: perm,
+      }));
+      
+      const { error } = await supabase
+        .from('role_permissions')
+        .insert(insertData);
+      
+      if (error) {
+        return NextResponse.json({ error: '保存权限失败' }, { status: 500 });
+      }
+    }
+    
+    return NextResponse.json({ success: true, message: '权限设置成功' });
+  } catch (error) {
+    return NextResponse.json({ error: '保存权限失败' }, { status: 500 });
+  }
+}

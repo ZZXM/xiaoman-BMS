@@ -28,7 +28,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
-import { Plus, Trash2, Edit, User, Settings as SettingsIcon, BookOpen } from 'lucide-react';
+import { Plus, Trash2, Edit, User, Settings as SettingsIcon, BookOpen, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface UserProfile {
@@ -324,6 +324,10 @@ export default function SettingsPage() {
           <TabsTrigger value="roles">
             <User className="w-4 h-4 mr-2" />
             角色字典
+          </TabsTrigger>
+          <TabsTrigger value="permissions">
+            <Shield className="w-4 h-4 mr-2" />
+            角色权限
           </TabsTrigger>
         </TabsList>
 
@@ -686,6 +690,44 @@ export default function SettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* 权限管理 */}
+      <TabsContent value="permissions" className="space-y-4">
+        <div className="flex justify-between items-center">
+          <h3 className="text-lg font-medium">权限管理</h3>
+          <Select value={permissionRole || ''} onValueChange={setPermissionRole}>
+            <SelectTrigger className="w-[200px]">
+              <SelectValue placeholder="选择角色" />
+            </SelectTrigger>
+            <SelectContent>
+              {roles.map((role) => (
+                <SelectItem key={role.id} value={role.code}>
+                  {role.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        {permissionRole && (
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {permissions.map((perm) => {
+              const hasPerm = rolePermissions.includes(perm.code);
+              return (
+                <label
+                  key={perm.code}
+                  className="flex items-center gap-2 p-3 border rounded-lg cursor-pointer hover:bg-accent"
+                >
+                  <Checkbox
+                    checked={hasPerm}
+                    onCheckedChange={(checked) => handlePermissionChange(perm.code, !!checked)}
+                  />
+                  <span>{perm.name}</span>
+                </label>
+              );
+            })}
+          </div>
+        )}
+      </TabsContent>
 
       {/* 数据字典对话框 */}
       <Dialog open={dictDialogOpen} onOpenChange={setDictDialogOpen}>
