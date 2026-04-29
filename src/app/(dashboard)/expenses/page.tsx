@@ -39,11 +39,13 @@ import { Plus, Trash2, Edit } from 'lucide-react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
-interface ExpenseType {
+interface Category {
   id: string;
   name: string;
   code: string;
 }
+
+interface ExpenseType extends Category {}
 
 interface PaymentMethod {
   id: string;
@@ -101,7 +103,8 @@ export default function ExpensesPage() {
 
   const fetchExpenseTypes = async () => {
     try {
-      const res = await fetch('/api/expense-types');
+      // 支出类型使用商品分类数据
+      const res = await fetch('/api/categories');
       const result = await res.json();
       if (result.success) {
         setExpenseTypes(result.data);

@@ -40,11 +40,13 @@ import { format } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
 import { toast } from 'sonner';
 
-interface IncomeType {
+interface Category {
   id: string;
   name: string;
   code: string;
 }
+
+interface IncomeType extends Category {}
 
 interface PaymentMethod {
   id: string;
@@ -77,7 +79,20 @@ export default function IncomesPage() {
   const [endDate, setEndDate] = useState('');
   
   const [incomeTypes, setIncomeTypes] = useState<IncomeType[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  
+  const fetchCategories = async () => {
+    try {
+      const res = await fetch('/api/categories');
+      const result = await res.json();
+      if (result.success) {
+        setCategories(result.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch categories:', error);
+    }
+  };
   
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -90,7 +105,7 @@ export default function IncomesPage() {
   });
 
   useEffect(() => {
-    fetchIncomeTypes();
+    fetchCategories();
     fetchPaymentMethods();
   }, []);
 
@@ -100,7 +115,8 @@ export default function IncomesPage() {
 
   const fetchIncomeTypes = async () => {
     try {
-      const res = await fetch('/api/income-types');
+      // 收入类型使用商品分类数据
+      const res = await fetch('/api/categories');
       const result = await res.json();
       if (result.success) {
         setIncomeTypes(result.data);
