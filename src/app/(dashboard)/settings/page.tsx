@@ -1,0 +1,677 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui/tabs';
+import { Plus, Trash2, Edit, User, Settings as SettingsIcon, BookOpen } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface UserProfile {
+  id: string;
+  username: string;
+  real_name: string;
+  phone?: string;
+  email?: string;
+  role: string;
+}
+
+interface Category {
+  id: string;
+  name: string;
+  code: string;
+  is_expense: boolean;
+}
+
+interface DictionaryItem {
+  id: string;
+  name: string;
+  code: string;
+  type: string;
+  sort_order: number;
+}
+
+export default function SettingsPage() {
+  const [activeTab, setActiveTab] = useState('profile');
+  
+  // 用户信息
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [profileForm, setProfileForm] = useState({
+    real_name: '',
+    phone: '',
+    email: '',
+  });
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const [passwordForm, setPasswordForm] = useState({
+    oldPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+
+  // 商品分类
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [categoryForm, setCategoryForm] = useState({
+    name: '',
+    code: '',
+    is_expense: false,
+  });
+
+  // 数据字典
+  const [dictionaries, setDictionaries] = useState<DictionaryItem[]>([]);
+  const [dictType, setDictType] = useState<string>('payment_methods');
+  const [dictDialogOpen, setDictDialogOpen] = useState(false);
+  const [editingDict, setEditingDict] = useState<DictionaryItem | null>(null);
+  const [dictForm, setDictForm] = useState({
+    name: '',
+    code: '',
+    sort_order: 0,
+  });
+
+  useEffect(() => {
+    loadUser();
+    loadCategories();
+    loadDictionaries();
+  }, []);
+
+  const loadUser = () => {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      const userData = JSON.parse(storedUser);
+      setUser(userData);
+      setProfileForm({
+        real_name: userData.real_name || '',
+        phone: userData.phone || '',
+        email: userData.email || '',
+      });
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      const res = await fetch('/api/categories');
+      const result = await res.json();
+      if (result.success) {
+        setCategories(result.data);
+      }
+    } catch (error) {
+      console.error('Failed to load categories:', error);
+    }
+  };
+
+  const loadDictionaries = async () => {
+    try {
+      const res = await fetch(`/api/dictionaries?type=${dictType}`);
+      const result = await res.json();
+      if (result.success) {
+        setDictionaries(result.data);
+      }
+    } catch (error) {
+      console.error('Failed to load dictionaries:', error);
+    }
+  };
+
+  useEffect(() => {
+    loadDictionaries();
+  }, [dictType]);
+
+  const handleProfileUpdate = async () => {
+    try {
+      const res = await fetch(`/api/users/${user?.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profileForm),
+      });
+      const result = await res.json();
+      if (result.success) {
+        const updatedUser = { ...user, ...profileForm } as UserProfile;
+        localStorage.setItem('user', JSON.stringify(updatedUser));
+        setUser(updatedUser);
+        alert('个人信息更新成功');
+      } else {
+        alert(result.error);
+      }
+    } catch (error) {
+      console.error('Failed to update profile:', error);
+    }
+  };
+
+  const handlePasswordChange = async () => {
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+      alert('两次输入的密码不一致');
+      return;
+    }
+    if (passwordForm.newPassword.length < 6) {
+      alert('密码长度至少6位');
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/users/${user?.id}/password`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          oldPassword: passwordForm.oldPassword,
+          newPassword: passwordForm.newPassword,
+        }),
+      });
+      const result = await res.json();
+      if (result.success) {
+        setPasswordDialogOpen(false);
+        setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+        alert('密码修改成功');
+      } else {
+        alert(result.error);
+      }
+    } catch (error) {
+      console.error('Failed to change password:', error);
+    }
+  };
+
+  // 分类管理
+  const handleCategorySubmit = async () => {
+    try {
+      const url = editingCategory ? `/api/categories/${editingCategory.id}` : '/api/categories';
+      const method = editingCategory ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(categoryForm),
+      });
+      const result = await res.json();
+      if (result.success) {
+        setCategoryDialogOpen(false);
+        setEditingCategory(null);
+        setCategoryForm({ name: '', code: '', is_expense: false });
+        loadCategories();
+      } else {
+        alert(result.error);
+      }
+    } catch (error) {
+      console.error('Failed to submit category:', error);
+    }
+  };
+
+  const handleCategoryEdit = (item: Category) => {
+    setEditingCategory(item);
+    setCategoryForm({
+      name: item.name,
+      code: item.code,
+      is_expense: item.is_expense,
+    });
+    setCategoryDialogOpen(true);
+  };
+
+  const handleCategoryDelete = async (id: string) => {
+    if (!confirm('确定要删除此分类吗？')) return;
+    
+    try {
+      const res = await fetch(`/api/categories/${id}`, { method: 'DELETE' });
+      const result = await res.json();
+      if (result.success) {
+        loadCategories();
+      } else {
+        alert(result.error);
+      }
+    } catch (error) {
+      console.error('Failed to delete category:', error);
+    }
+  };
+
+  // 数据字典管理
+  const handleDictSubmit = async () => {
+    try {
+      const url = editingDict ? `/api/dictionaries/${editingDict.id}` : '/api/dictionaries';
+      const method = editingDict ? 'PUT' : 'POST';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...dictForm,
+          type: dictType,
+        }),
+      });
+      const result = await res.json();
+      if (result.success) {
+        setDictDialogOpen(false);
+        setEditingDict(null);
+        setDictForm({ name: '', code: '', sort_order: 0 });
+        loadDictionaries();
+      } else {
+        alert(result.error);
+      }
+    } catch (error) {
+      console.error('Failed to submit dictionary:', error);
+    }
+  };
+
+  const handleDictEdit = (item: DictionaryItem) => {
+    setEditingDict(item);
+    setDictForm({
+      name: item.name,
+      code: item.code,
+      sort_order: item.sort_order,
+    });
+    setDictDialogOpen(true);
+  };
+
+  const handleDictDelete = async (id: string) => {
+    if (!confirm('确定要删除此项吗？')) return;
+    
+    try {
+      const res = await fetch(`/api/dictionaries/${id}`, { method: 'DELETE' });
+      const result = await res.json();
+      if (result.success) {
+        loadDictionaries();
+      } else {
+        alert(result.error);
+      }
+    } catch (error) {
+      console.error('Failed to delete dictionary:', error);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <h1 className="text-2xl font-bold">系统设置</h1>
+
+      <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <TabsList>
+          <TabsTrigger value="profile">
+            <User className="w-4 h-4 mr-2" />
+            个人信息
+          </TabsTrigger>
+          <TabsTrigger value="categories">
+            <BookOpen className="w-4 h-4 mr-2" />
+            商品分类
+          </TabsTrigger>
+          <TabsTrigger value="dictionaries">
+            <SettingsIcon className="w-4 h-4 mr-2" />
+            数据字典
+          </TabsTrigger>
+        </TabsList>
+
+        {/* 个人信息 */}
+        <TabsContent value="profile">
+          <Card>
+            <CardHeader>
+              <CardTitle>个人信息</CardTitle>
+              <CardDescription>管理您的账号信息</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-2 gap-6">
+                <div>
+                  <Label>用户名</Label>
+                  <Input value={user?.username || ''} disabled className="mt-1" />
+                </div>
+                <div>
+                  <Label>角色</Label>
+                  <Input value={user?.role === 'admin' ? '管理员' : '普通用户'} disabled className="mt-1" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-6">
+                <div>
+                  <Label>真实姓名</Label>
+                  <Input
+                    placeholder="请输入真实姓名"
+                    value={profileForm.real_name}
+                    onChange={(e) => setProfileForm({ ...profileForm, real_name: e.target.value })}
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>手机号</Label>
+                  <Input
+                    placeholder="请输入手机号"
+                    value={profileForm.phone}
+                    onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                    className="mt-1"
+                  />
+                </div>
+              </div>
+              <div>
+                <Label>邮箱</Label>
+                <Input
+                  type="email"
+                  placeholder="请输入邮箱"
+                  value={profileForm.email}
+                  onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                  className="mt-1"
+                />
+              </div>
+              <div className="flex gap-4">
+                <Button onClick={handleProfileUpdate}>保存修改</Button>
+                <Button variant="outline" onClick={() => setPasswordDialogOpen(true)}>
+                  修改密码
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* 商品分类 */}
+        <TabsContent value="categories">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>商品分类</CardTitle>
+                  <CardDescription>管理商品的分类信息</CardDescription>
+                </div>
+                <Button
+                  onClick={() => {
+                    setEditingCategory(null);
+                    setCategoryForm({ name: '', code: '', is_expense: false });
+                    setCategoryDialogOpen(true);
+                  }}
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  添加分类
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>分类名称</TableHead>
+                    <TableHead>分类编码</TableHead>
+                    <TableHead>类型</TableHead>
+                    <TableHead className="text-right">操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {categories.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                        暂无数据
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    categories.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell className="font-medium">{item.name}</TableCell>
+                        <TableCell className="text-muted-foreground">{item.code}</TableCell>
+                        <TableCell>
+                          <Badge variant={item.is_expense ? 'destructive' : 'secondary'}>
+                            {item.is_expense ? '支出分类' : '收入分类'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleCategoryEdit(item)}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleCategoryDelete(item.id)}
+                            >
+                              <Trash2 className="w-4 h-4 text-red-500" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* 数据字典 */}
+        <TabsContent value="dictionaries">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle>数据字典</CardTitle>
+                  <CardDescription>管理系统中的枚举值</CardDescription>
+                </div>
+                <Button
+                  onClick={() => {
+                    setEditingDict(null);
+                    setDictForm({ name: '', code: '', sort_order: dictionaries.length + 1 });
+                    setDictDialogOpen(true);
+                  }}
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  添加选项
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-4">
+                <Button
+                  variant={dictType === 'payment_methods' ? 'default' : 'outline'}
+                  onClick={() => setDictType('payment_methods')}
+                >
+                  支付方式
+                </Button>
+                <Button
+                  variant={dictType === 'income_categories' ? 'default' : 'outline'}
+                  onClick={() => setDictType('income_categories')}
+                >
+                  收入类别
+                </Button>
+                <Button
+                  variant={dictType === 'expense_categories' ? 'default' : 'outline'}
+                  onClick={() => setDictType('expense_categories')}
+                >
+                  支出类别
+                </Button>
+              </div>
+
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>名称</TableHead>
+                    <TableHead>编码</TableHead>
+                    <TableHead>排序</TableHead>
+                    <TableHead className="text-right">操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {dictionaries.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                        暂无数据
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    dictionaries.map((item) => (
+                      <TableRow key={item.id}>
+                        <TableCell className="font-medium">{item.name}</TableCell>
+                        <TableCell className="text-muted-foreground">{item.code}</TableCell>
+                        <TableCell>{item.sort_order}</TableCell>
+                        <TableCell className="text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDictEdit(item)}
+                            >
+                              <Edit className="w-4 h-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleDictDelete(item.id)}
+                            >
+                              <Trash2 className="w-4 h-4 text-red-500" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* 修改密码对话框 */}
+      <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>修改密码</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label>原密码</Label>
+              <Input
+                type="password"
+                placeholder="请输入原密码"
+                value={passwordForm.oldPassword}
+                onChange={(e) => setPasswordForm({ ...passwordForm, oldPassword: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>新密码</Label>
+              <Input
+                type="password"
+                placeholder="请输入新密码"
+                value={passwordForm.newPassword}
+                onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>确认新密码</Label>
+              <Input
+                type="password"
+                placeholder="请再次输入新密码"
+                value={passwordForm.confirmPassword}
+                onChange={(e) => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPasswordDialogOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={handlePasswordChange}>确认修改</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 分类对话框 */}
+      <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingCategory ? '编辑分类' : '添加分类'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label>分类名称 *</Label>
+              <Input
+                placeholder="请输入分类名称"
+                value={categoryForm.name}
+                onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>分类编码</Label>
+              <Input
+                placeholder="请输入分类编码"
+                value={categoryForm.code}
+                onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCategoryDialogOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={handleCategorySubmit}>
+              {editingCategory ? '保存' : '添加'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* 数据字典对话框 */}
+      <Dialog open={dictDialogOpen} onOpenChange={setDictDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{editingDict ? '编辑选项' : '添加选项'}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div>
+              <Label>名称 *</Label>
+              <Input
+                placeholder="请输入名称"
+                value={dictForm.name}
+                onChange={(e) => setDictForm({ ...dictForm, name: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>编码</Label>
+              <Input
+                placeholder="请输入编码"
+                value={dictForm.code}
+                onChange={(e) => setDictForm({ ...dictForm, code: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>排序</Label>
+              <Input
+                type="number"
+                value={dictForm.sort_order}
+                onChange={(e) => setDictForm({ ...dictForm, sort_order: parseInt(e.target.value) || 0 })}
+                className="mt-1"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDictDialogOpen(false)}>
+              取消
+            </Button>
+            <Button onClick={handleDictSubmit}>
+              {editingDict ? '保存' : '添加'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

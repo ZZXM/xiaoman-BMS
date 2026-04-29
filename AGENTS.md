@@ -1,65 +1,113 @@
-# 项目上下文
+# 店铺记账后台管理系统
 
-### 版本技术栈
+## 项目概述
+这是一个功能完整的店铺记账后台管理系统，采用 Next.js 16 + Supabase 技术栈开发。
 
+## 技术栈
 - **Framework**: Next.js 16 (App Router)
 - **Core**: React 19
 - **Language**: TypeScript 5
 - **UI 组件**: shadcn/ui (基于 Radix UI)
 - **Styling**: Tailwind CSS 4
+- **数据库**: Supabase (PostgreSQL)
 
-## 目录结构
+## 功能模块
 
+### 1. 用户认证
+- 登录/退出系统
+- 用户管理（管理员可添加、编辑、删除用户）
+- 密码修改
+
+### 2. 收支管理
+- **收入记录**: 记录店铺各项收入，支持分类管理
+- **支出记录**: 记录店铺各项支出，支持分类管理
+- 支持多种支付方式（现金、支付宝、微信、银行转账）
+- 状态管理（待确认、已确认、已取消）
+
+### 3. 商品管理
+- 商品列表（支持分类、关键词搜索）
+- 低库存预警
+- 商品信息管理（名称、SKU、条码、单价、库存等）
+
+### 4. 库存管理
+- 进货记录管理
+- 出货记录管理
+- 库存变动追踪
+
+### 5. 赊账管理
+- 赊账客户管理
+- 赊账记录（客户名称、电话、金额、到期日）
+- 还款记录追踪
+- 状态管理（未还清、部分还款、已还清）
+
+### 6. 统计报表
+- 收支汇总统计
+- 分类统计（按收入/支出类型）
+- 月度趋势分析
+- 支付方式统计
+- 商品销售排行
+
+### 7. 系统设置
+- 基础信息设置（店铺名称、联系方式等）
+- 收入/支出类型管理
+- 支付方式管理
+- 字典数据管理
+
+## 数据库表结构
+- `users` - 用户表
+- `income_types` - 收入类型表
+- `expense_types` - 支出类型表
+- `payment_methods` - 支付方式表
+- `incomes` - 收入记录表
+- `expenses` - 支出记录表
+- `products` - 商品表
+- `categories` - 商品分类表
+- `stock_in` - 进货记录表
+- `stock_out` - 出货记录表
+- `credit_customers` - 赊账客户表
+- `credit_records` - 赊账记录表
+- `repayment_records` - 还款记录表
+- `dictionaries` - 字典表
+- `operation_logs` - 操作日志表
+- `login_logs` - 登录日志表
+
+## 开发命令
+```bash
+# 安装依赖
+pnpm install
+
+# 开发环境
+pnpm dev
+
+# 构建生产版本
+pnpm build
+
+# 生产环境
+pnpm start
 ```
-├── public/                 # 静态资源
-├── scripts/                # 构建与启动脚本
-│   ├── build.sh            # 构建脚本
-│   ├── dev.sh              # 开发环境启动脚本
-│   ├── prepare.sh          # 预处理脚本
-│   └── start.sh            # 生产环境启动脚本
-├── src/
-│   ├── app/                # 页面路由与布局
-│   ├── components/ui/      # Shadcn UI 组件库
-│   ├── hooks/              # 自定义 Hooks
-│   ├── lib/                # 工具库
-│   │   └── utils.ts        # 通用工具函数 (cn)
-│   └── server.ts           # 自定义服务端入口
-├── next.config.ts          # Next.js 配置
-├── package.json            # 项目依赖管理
-└── tsconfig.json           # TypeScript 配置
-```
 
-- 项目文件（如 app 目录、pages 目录、components 等）默认初始化到 `src/` 目录下。
+## 初始化
+首次使用系统时，访问 `/api/init` 端点初始化系统数据（创建管理员账户、基础分类、支付方式等）。
 
-## 包管理规范
+默认管理员账户：
+- 用户名: `admin`
+- 密码: `admin123`
 
-**仅允许使用 pnpm** 作为包管理器，**严禁使用 npm 或 yarn**。
-**常用命令**：
-- 安装依赖：`pnpm add <package>`
-- 安装开发依赖：`pnpm add -D <package>`
-- 安装所有依赖：`pnpm install`
-- 移除依赖：`pnpm remove <package>`
-
-## 开发规范
-
-### 编码规范
-
-- 默认按 TypeScript `strict` 心智写代码；优先复用当前作用域已声明的变量、函数、类型和导入，禁止引用未声明标识符或拼错变量名。
-- 禁止隐式 `any` 和 `as any`；函数参数、返回值、解构项、事件对象、`catch` 错误在使用前应有明确类型或先完成类型收窄，并清理未使用的变量和导入。
-
-### next.config 配置规范
-
-- 配置的路径不要写死绝对路径，必须使用 path.resolve(__dirname, ...)、import.meta.dirname 或 process.cwd() 动态拼接。
-
-### Hydration 问题防范
-
-1. 严禁在 JSX 渲染逻辑中直接使用 typeof window、Date.now()、Math.random() 等动态数据。**必须使用 'use client' 并配合 useEffect + useState 确保动态内容仅在客户端挂载后渲染**；同时严禁非法 HTML 嵌套（如 <p> 嵌套 <div>）。
-2. **禁止使用 head 标签**，优先使用 metadata，详见文档：https://nextjs.org/docs/app/api-reference/functions/generate-metadata
-   1. 三方 CSS、字体等资源可在 `globals.css` 中顶部通过 `@import` 引入或使用 next/font
-   2. preload, preconnect, dns-prefetch 通过 ReactDOM 的 preload、preconnect、dns-prefetch 方法引入
-   3. json-ld 可阅读 https://nextjs.org/docs/app/guides/json-ld
-
-## UI 设计与组件规范 (UI & Styling Standards)
-
-- 模板默认预装核心组件库 `shadcn/ui`，位于`src/components/ui/`目录下
-- Next.js 项目**必须默认**采用 shadcn/ui 组件、风格和规范，**除非用户指定用其他的组件和规范。**
+## API 路由
+- `/api/auth/login` - 用户登录
+- `/api/users` - 用户CRUD
+- `/api/categories` - 商品分类CRUD
+- `/api/products` - 商品CRUD
+- `/api/incomes` - 收入记录CRUD
+- `/api/expenses` - 支出记录CRUD
+- `/api/stock/in` - 进货记录
+- `/api/stock/out` - 出货记录
+- `/api/credit-records` - 赊账记录CRUD
+- `/api/statistics` - 统计数据
+- `/api/statistics/summary` - 收支汇总
+- `/api/statistics/categories` - 分类统计
+- `/api/statistics/monthly` - 月度趋势
+- `/api/statistics/products` - 商品统计
+- `/api/statistics/payments` - 支付方式统计
+- `/api/dictionaries` - 字典数据CRUD
+- `/api/init` - 系统初始化
