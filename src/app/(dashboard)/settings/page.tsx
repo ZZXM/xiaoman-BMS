@@ -614,6 +614,7 @@ export default function SettingsPage() {
                 onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value })}
                 className="mt-1"
               />
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCategoryDialogOpen(false)}>
