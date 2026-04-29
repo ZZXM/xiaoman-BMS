@@ -25,19 +25,22 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, code, parent_id, sort_order } = body;
+    const { name, code, parent_id, sort_order, is_expense } = body;
 
-    if (!name || !code) {
-      return NextResponse.json({ error: '分类名称和编码不能为空' }, { status: 400 });
+    if (!name) {
+      return NextResponse.json({ error: '分类名称不能为空' }, { status: 400 });
     }
 
     const client = getSupabaseClient();
+    
+    // 如果没有提供编码，自动生成一个
+    const categoryCode = code || 'CAT_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6).toUpperCase();
 
     // 检查编码是否已存在
     const { data: existing } = await client
       .from('categories')
       .select('id')
-      .eq('code', code)
+      .eq('code', categoryCode)
       .maybeSingle();
     
     if (existing) {
@@ -48,10 +51,11 @@ export async function POST(request: NextRequest) {
       .from('categories')
       .insert({
         name,
-        code,
+        code: categoryCode,
         parent_id,
         sort_order: sort_order || 0,
         is_active: true,
+        is_expense: is_expense || false,
       })
       .select()
       .single();

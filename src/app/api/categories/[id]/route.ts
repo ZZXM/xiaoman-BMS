@@ -8,33 +8,19 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, code, parent_id, sort_order, is_active } = body;
+    const { name, parent_id, sort_order, is_active, is_expense } = body;
 
     const client = getSupabaseClient();
-
-    // 如果修改了编码，检查是否已存在
-    if (code) {
-      const { data: existing } = await client
-        .from('categories')
-        .select('id')
-        .eq('code', code)
-        .neq('id', id)
-        .maybeSingle();
-      
-      if (existing) {
-        return NextResponse.json({ error: '分类编码已存在' }, { status: 400 });
-      }
-    }
 
     const updateData: any = {
       updated_at: new Date().toISOString(),
     };
 
     if (name !== undefined) updateData.name = name;
-    if (code !== undefined) updateData.code = code;
     if (parent_id !== undefined) updateData.parent_id = parent_id;
     if (sort_order !== undefined) updateData.sort_order = sort_order;
     if (is_active !== undefined) updateData.is_active = is_active;
+    if (is_expense !== undefined) updateData.is_expense = is_expense;
 
     const { data, error } = await client
       .from('categories')

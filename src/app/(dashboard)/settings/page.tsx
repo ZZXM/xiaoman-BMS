@@ -192,11 +192,6 @@ export default function SettingsPage() {
     }
   };
 
-  // 生成编码（基于UUID）
-  const generateCode = () => {
-    return 'CAT_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6).toUpperCase();
-  };
-
   // 分类管理
   const handleCategorySubmit = async () => {
     if (!categoryForm.name.trim()) {
@@ -206,11 +201,16 @@ export default function SettingsPage() {
     try {
       const url = editingCategory ? `/api/categories/${editingCategory.id}` : '/api/categories';
       const method = editingCategory ? 'PUT' : 'POST';
+      
+      // 编辑时只提交 name 和 is_expense，不提交 code
+      const submitData = editingCategory 
+        ? { name: categoryForm.name, is_expense: categoryForm.is_expense }
+        : categoryForm;
 
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(categoryForm),
+        body: JSON.stringify(submitData),
       });
       const result = await res.json();
       if (result.success) {
@@ -396,7 +396,7 @@ export default function SettingsPage() {
                 <Button
                   onClick={() => {
                     setEditingCategory(null);
-                    setCategoryForm({ name: '', code: generateCode(), is_expense: false });
+                    setCategoryForm({ name: '', code: '', is_expense: false });
                     setCategoryDialogOpen(true);
                   }}
                 >
@@ -615,14 +615,13 @@ export default function SettingsPage() {
                 className="mt-1"
               />
             </div>
-            <div>
-              <Label>分类编码</Label>
-              <Input
-                value={categoryForm.code}
-                disabled
-                className="mt-1 bg-muted"
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="categoryIsExpense"
+                checked={categoryForm.is_expense}
+                onCheckedChange={(checked) => setCategoryForm({ ...categoryForm, is_expense: !!checked })}
               />
-              <p className="text-xs text-muted-foreground mt-1">编码由系统自动生成，不可修改</p>
+              <Label htmlFor="categoryIsExpense" className="cursor-pointer">支出类型</Label>
             </div>
           </div>
           <DialogFooter>
