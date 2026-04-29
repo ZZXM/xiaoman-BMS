@@ -78,9 +78,21 @@ export default function IncomesPage() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   
-  const [incomeTypes, setIncomeTypes] = useState<IncomeType[]>([]);
+  const [incomeCategories, setIncomeCategories] = useState<IncomeType[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  
+  const fetchIncomeCategories = async () => {
+    try {
+      const res = await fetch('/api/dictionaries?type=income_types');
+      const result = await res.json();
+      if (result.success) {
+        setIncomeCategories(result.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch income categories:', error);
+    }
+  };
   
   const fetchCategories = async () => {
     try {
@@ -105,6 +117,7 @@ export default function IncomesPage() {
   });
 
   useEffect(() => {
+    fetchIncomeCategories();
     fetchCategories();
     fetchPaymentMethods();
   }, []);
@@ -112,19 +125,6 @@ export default function IncomesPage() {
   useEffect(() => {
     fetchList();
   }, [page, searchKeyword, typeId, status, startDate, endDate]);
-
-  const fetchIncomeTypes = async () => {
-    try {
-      // 收入类型使用商品分类数据
-      const res = await fetch('/api/categories');
-      const result = await res.json();
-      if (result.success) {
-        setIncomeTypes(result.data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch income types:', error);
-    }
-  };
 
   const fetchPaymentMethods = async () => {
     try {
@@ -277,7 +277,7 @@ export default function IncomesPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">全部类型</SelectItem>
-                  {incomeTypes.map((type) => (
+                  {incomeCategories.map((type) => (
                     <SelectItem key={type.id} value={type.id}>
                       {type.name}
                     </SelectItem>
@@ -477,7 +477,7 @@ export default function IncomesPage() {
                   <SelectValue placeholder="请选择类型" />
                 </SelectTrigger>
                 <SelectContent>
-                  {incomeTypes.map((type) => (
+                  {incomeCategories.map((type) => (
                     <SelectItem key={type.id} value={type.id}>
                       {type.name}
                     </SelectItem>

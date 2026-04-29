@@ -78,8 +78,20 @@ export default function ExpensesPage() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   
-  const [expenseTypes, setExpenseTypes] = useState<ExpenseType[]>([]);
+  const [expenseCategories, setExpenseCategories] = useState<ExpenseType[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
+  
+  const fetchExpenseCategories = async () => {
+    try {
+      const res = await fetch('/api/dictionaries?type=expense_types');
+      const result = await res.json();
+      if (result.success) {
+        setExpenseCategories(result.data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch expense categories:', error);
+    }
+  };
   
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -93,26 +105,13 @@ export default function ExpensesPage() {
   });
 
   useEffect(() => {
-    fetchExpenseTypes();
+    fetchExpenseCategories();
     fetchPaymentMethods();
   }, []);
 
   useEffect(() => {
     fetchList();
   }, [page, searchKeyword, typeId, status, startDate, endDate]);
-
-  const fetchExpenseTypes = async () => {
-    try {
-      // 支出类型使用商品分类数据
-      const res = await fetch('/api/categories');
-      const result = await res.json();
-      if (result.success) {
-        setExpenseTypes(result.data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch expense types:', error);
-    }
-  };
 
   const fetchPaymentMethods = async () => {
     try {
@@ -267,7 +266,7 @@ export default function ExpensesPage() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">全部类型</SelectItem>
-                  {expenseTypes.map((type) => (
+                  {expenseCategories.map((type) => (
                     <SelectItem key={type.id} value={type.id}>
                       {type.name}
                     </SelectItem>
@@ -469,7 +468,7 @@ export default function ExpensesPage() {
                   <SelectValue placeholder="请选择类型" />
                 </SelectTrigger>
                 <SelectContent>
-                  {expenseTypes.map((type) => (
+                  {expenseCategories.map((type) => (
                     <SelectItem key={type.id} value={type.id}>
                       {type.name}
                     </SelectItem>
