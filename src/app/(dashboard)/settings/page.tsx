@@ -575,16 +575,16 @@ export default function SettingsPage() {
                   支付方式
                 </Button>
                 <Button
-                  variant={dictType === 'income_categories' ? 'default' : 'outline'}
-                  onClick={() => setDictType('income_categories')}
+                  variant={dictType === 'income_types' ? 'default' : 'outline'}
+                  onClick={() => setDictType('income_types')}
                 >
-                  收入类别
+                  收入类型
                 </Button>
                 <Button
-                  variant={dictType === 'expense_categories' ? 'default' : 'outline'}
-                  onClick={() => setDictType('expense_categories')}
+                  variant={dictType === 'expense_types' ? 'default' : 'outline'}
+                  onClick={() => setDictType('expense_types')}
                 >
-                  支出类别
+                  支出类型
                 </Button>
               </div>
 
