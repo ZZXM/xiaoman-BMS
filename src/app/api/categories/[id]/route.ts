@@ -8,7 +8,7 @@ export async function PUT(
   try {
     const { id } = await params;
     const body = await request.json();
-    const { name, parent_id, sort_order, is_active, is_expense } = body;
+    const { name, code, parent_id, sort_order, is_active, is_expense } = body;
 
     const client = getSupabaseClient();
 
@@ -17,6 +17,7 @@ export async function PUT(
     };
 
     if (name !== undefined) updateData.name = name;
+    if (code !== undefined) updateData.code = code;
     if (parent_id !== undefined) updateData.parent_id = parent_id;
     if (sort_order !== undefined) updateData.sort_order = sort_order;
     if (is_active !== undefined) updateData.is_active = is_active;

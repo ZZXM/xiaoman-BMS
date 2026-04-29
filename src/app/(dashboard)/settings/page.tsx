@@ -199,19 +199,18 @@ export default function SettingsPage() {
       alert('请输入分类名称');
       return;
     }
+    if (!categoryForm.code.trim()) {
+      alert('请输入分类编码');
+      return;
+    }
     try {
       const url = editingCategory ? `/api/categories/${editingCategory.id}` : '/api/categories';
       const method = editingCategory ? 'PUT' : 'POST';
       
-      // 编辑时只提交 name 和 is_expense，不提交 code
-      const submitData = editingCategory 
-        ? { name: categoryForm.name, is_expense: categoryForm.is_expense }
-        : categoryForm;
-
       const res = await fetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(submitData),
+        body: JSON.stringify(categoryForm),
       });
       const result = await res.json();
       if (result.success) {
@@ -608,22 +607,20 @@ export default function SettingsPage() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
-              <Label>分类编码</Label>
-              <Input
-                value={categoryForm.code || (editingCategory ? editingCategory.code : '系统自动生成')}
-                disabled
-                className="mt-1 bg-muted"
-              />
-              {!editingCategory && (
-                <p className="text-xs text-muted-foreground mt-1">编码由系统自动生成</p>
-              )}
-            </div>
-            <div>
               <Label>分类名称 *</Label>
               <Input
                 placeholder="请输入分类名称"
                 value={categoryForm.name}
                 onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>分类编码 *</Label>
+              <Input
+                placeholder="请输入分类编码"
+                value={categoryForm.code || ''}
+                onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value })}
                 className="mt-1"
               />
             </div>
@@ -633,7 +630,7 @@ export default function SettingsPage() {
                 checked={categoryForm.is_expense}
                 onCheckedChange={(checked) => setCategoryForm({ ...categoryForm, is_expense: !!checked })}
               />
-              <Label htmlFor="categoryIsExpense" className="cursor-pointer">支出类型</Label>
+              <Label htmlFor="categoryIsExpense" className="cursor-pointer">是否支出分类</Label>
             </div>
           </div>
           <DialogFooter>
