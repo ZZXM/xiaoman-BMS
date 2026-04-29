@@ -44,7 +44,6 @@ interface Category {
   id: string;
   name: string;
   code: string;
-  is_expense: boolean;
 }
 
 interface DictionaryItem {
@@ -79,7 +78,6 @@ export default function SettingsPage() {
   const [categoryForm, setCategoryForm] = useState({
     name: '',
     code: '',
-    is_expense: false,
   });
 
   // 数据字典
@@ -216,7 +214,7 @@ export default function SettingsPage() {
       if (result.success) {
         setCategoryDialogOpen(false);
         setEditingCategory(null);
-        setCategoryForm({ name: '', code: '', is_expense: false });
+        setCategoryForm({ name: '', code: '' });
         loadCategories();
       } else {
         alert(result.error);
@@ -231,7 +229,6 @@ export default function SettingsPage() {
     setCategoryForm({
       name: item.name,
       code: item.code,
-      is_expense: item.is_expense,
     });
     setCategoryDialogOpen(true);
   };
@@ -396,7 +393,7 @@ export default function SettingsPage() {
                 <Button
                   onClick={() => {
                     setEditingCategory(null);
-                    setCategoryForm({ name: '', code: '', is_expense: false });
+                    setCategoryForm({ name: '', code: '' });
                     setCategoryDialogOpen(true);
                   }}
                 >
@@ -411,14 +408,13 @@ export default function SettingsPage() {
                   <TableRow>
                     <TableHead>分类名称</TableHead>
                     <TableHead>分类编码</TableHead>
-                    <TableHead>类型</TableHead>
                     <TableHead className="text-right">操作</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {categories.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
                         暂无数据
                       </TableCell>
                     </TableRow>
@@ -427,11 +423,6 @@ export default function SettingsPage() {
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">{item.name}</TableCell>
                         <TableCell className="text-muted-foreground">{item.code}</TableCell>
-                        <TableCell>
-                          <Badge variant={item.is_expense ? 'destructive' : 'secondary'}>
-                            {item.is_expense ? '支出分类' : '收入分类'}
-                          </Badge>
-                        </TableCell>
                         <TableCell className="text-right">
                           <div className="flex items-center justify-end gap-2">
                             <Button
@@ -623,15 +614,6 @@ export default function SettingsPage() {
                 onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value })}
                 className="mt-1"
               />
-            </div>
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="categoryIsExpense"
-                checked={categoryForm.is_expense}
-                onCheckedChange={(checked) => setCategoryForm({ ...categoryForm, is_expense: !!checked })}
-              />
-              <Label htmlFor="categoryIsExpense" className="cursor-pointer">是否支出分类</Label>
-            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCategoryDialogOpen(false)}>

@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { name, code, parent_id, sort_order, is_expense } = body;
+    const { name, code, parent_id, sort_order } = body;
 
     if (!name) {
       return NextResponse.json({ error: '分类名称不能为空' }, { status: 400 });
@@ -55,7 +55,6 @@ export async function POST(request: NextRequest) {
         parent_id,
         sort_order: sort_order || 0,
         is_active: true,
-        is_expense: is_expense || false,
       })
       .select()
       .single();
