@@ -321,6 +321,10 @@ export default function SettingsPage() {
             <SettingsIcon className="w-4 h-4 mr-2" />
             数据字典
           </TabsTrigger>
+          <TabsTrigger value="roles">
+            <User className="w-4 h-4 mr-2" />
+            角色字典
+          </TabsTrigger>
         </TabsList>
 
         {/* 个人信息 */}
@@ -532,6 +536,62 @@ export default function SettingsPage() {
                               <Trash2 className="w-4 h-4 text-red-500" />
                             </Button>
                           </div>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* 角色字典 */}
+        <TabsContent value="roles">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>角色字典</CardTitle>
+                <CardDescription>管理系统中的用户角色</CardDescription>
+              </div>
+              <Button onClick={() => { setEditingDict(null); setDictForm({ name: '', code: 'user_roles', sort_order: dictionaries.filter(d => d.type === 'user_roles').length + 1 }); setDictDialogOpen(true); }}>
+                <Plus className="w-4 h-4 mr-2" />
+                添加角色
+              </Button>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>角色名称</TableHead>
+                    <TableHead>角色编码</TableHead>
+                    <TableHead>排序</TableHead>
+                    <TableHead className="text-right">操作</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {dictionaries.filter(d => d.type === 'user_roles').length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                        暂无角色数据
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    dictionaries.filter(d => d.type === 'user_roles').map((dict) => (
+                      <TableRow key={dict.id}>
+                        <TableCell className="font-medium">{dict.name}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{dict.code}</Badge>
+                        </TableCell>
+                        <TableCell>{dict.sort_order}</TableCell>
+                        <TableCell className="text-right">
+                          <Button variant="ghost" size="sm" onClick={() => {
+                            setEditingDict(dict);
+                            setDictForm({ name: dict.name, code: dict.code, sort_order: dict.sort_order });
+                            setDictDialogOpen(true);
+                          }}>
+                            <Edit className="w-4 h-4" />
+                          </Button>
                         </TableCell>
                       </TableRow>
                     ))

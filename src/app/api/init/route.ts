@@ -82,6 +82,16 @@ export async function POST(request: NextRequest) {
       await client.from('categories').insert({ ...category, is_active: true });
     }
 
+    // 创建角色字典
+    const roles = [
+      { name: '管理员', code: 'admin', type: 'user_roles', sort_order: 1 },
+      { name: '员工', code: 'staff', type: 'user_roles', sort_order: 2 },
+    ];
+
+    for (const role of roles) {
+      await client.from('dictionaries').insert({ ...role, is_active: true });
+    }
+
     return NextResponse.json({ 
       success: true, 
       message: '系统初始化成功',
