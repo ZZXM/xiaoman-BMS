@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/select';
 import { Plus, Trash2, Edit, User, Settings as SettingsIcon, BookOpen, Shield, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 interface UserProfile {
   id: string;
@@ -206,9 +207,9 @@ export default function SettingsPage() {
         const updatedUser = { ...user, ...profileForm } as UserProfile;
         localStorage.setItem('user', JSON.stringify(updatedUser));
         setUser(updatedUser);
-        alert('个人信息更新成功');
+        toast.success('个人信息更新成功');
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to update profile:', error);
@@ -217,11 +218,11 @@ export default function SettingsPage() {
 
   const handlePasswordChange = async () => {
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      alert('两次输入的密码不一致');
+      toast.error('两次输入的密码不一致');
       return;
     }
     if (passwordForm.newPassword.length < 6) {
-      alert('密码长度至少6位');
+      toast.error('密码长度至少6位');
       return;
     }
 
@@ -238,9 +239,9 @@ export default function SettingsPage() {
       if (result.success) {
         setPasswordDialogOpen(false);
         setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
-        alert('密码修改成功');
+        toast.success('密码修改成功');
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to change password:', error);
@@ -250,11 +251,11 @@ export default function SettingsPage() {
   // 分类管理
   const handleCategorySubmit = async () => {
     if (!categoryForm.name.trim()) {
-      alert('请输入分类名称');
+      toast.error('请输入分类名称');
       return;
     }
     if (!categoryForm.code.trim()) {
-      alert('请输入分类编码');
+      toast.error('请输入分类编码');
       return;
     }
     try {
@@ -273,7 +274,7 @@ export default function SettingsPage() {
         setCategoryForm({ name: '', code: '' });
         loadCategories();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to submit category:', error);
@@ -298,7 +299,7 @@ export default function SettingsPage() {
       if (result.success) {
         loadCategories();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to delete category:', error);
@@ -326,7 +327,7 @@ export default function SettingsPage() {
         setDictForm({ name: '', code: '', sort_order: 0 });
         loadDictionaries();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to submit dictionary:', error);
@@ -354,9 +355,9 @@ export default function SettingsPage() {
       });
       const result = await res.json();
       if (result.success) {
-        alert('权限保存成功');
+        toast.success('权限保存成功');
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to save permissions:', error);
@@ -382,7 +383,7 @@ export default function SettingsPage() {
       if (result.success) {
         loadDictionaries();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to delete dictionary:', error);

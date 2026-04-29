@@ -38,6 +38,7 @@ import {
 import { Plus, Search, Trash2, Edit, CheckCircle, XCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import { zhCN } from 'date-fns/locale';
+import { toast } from 'sonner';
 
 interface IncomeType {
   id: string;
@@ -169,7 +170,7 @@ export default function IncomesPage() {
         resetForm();
         fetchList();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to submit:', error);
@@ -197,7 +198,7 @@ export default function IncomesPage() {
       if (result.success) {
         fetchList();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to delete:', error);

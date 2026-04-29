@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/pagination';
 import { Plus, Trash2, Edit } from 'lucide-react';
 import { format } from 'date-fns';
+import { toast } from 'sonner';
 
 interface ExpenseType {
   id: string;
@@ -170,7 +171,7 @@ export default function ExpensesPage() {
         resetForm();
         fetchList();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to submit:', error);
@@ -199,7 +200,7 @@ export default function ExpensesPage() {
       if (result.success) {
         fetchList();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to delete:', error);

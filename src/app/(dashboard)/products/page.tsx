@@ -37,6 +37,7 @@ import {
 } from '@/components/ui/pagination';
 import { Plus, Trash2, Edit, Search, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 interface Category {
   id: string;
@@ -157,7 +158,7 @@ export default function ProductsPage() {
         resetForm();
         fetchList();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to submit:', error);
@@ -191,7 +192,7 @@ export default function ProductsPage() {
       if (result.success) {
         fetchList();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to delete:', error);
@@ -246,13 +247,13 @@ export default function ProductsPage() {
       console.log('Upload result:', result);
       if (result.success && result.data?.url) {
         setFormData((prev) => ({ ...prev, image_url: result.data.url }));
-        alert('图片上传成功');
+        toast.success('图片上传成功');
       } else {
-        alert(result.error || '图片上传失败');
+        toast.error(result.error || '图片上传失败');
       }
     } catch (error) {
       console.error('Failed to upload image:', error);
-      alert('图片上传失败');
+      toast.error('图片上传失败');
     } finally {
       setUploadingImage(false);
     }

@@ -37,6 +37,7 @@ import {
 import { Plus, ArrowDownToLine, ArrowUpFromLine, Package } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 interface Product {
   id: string;
@@ -176,7 +177,7 @@ export default function StockPage() {
         resetForm();
         fetchList();
       } else {
-        alert(result.error);
+        toast.error(result.error);
       }
     } catch (error) {
       console.error('Failed to submit:', error);
