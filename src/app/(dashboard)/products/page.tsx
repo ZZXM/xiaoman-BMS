@@ -56,7 +56,8 @@ interface Product {
   min_stock: string;
   description: string;
   is_active: boolean;
-  categories: Category;
+  image_url?: string;
+  categories?: Category;
 }
 
 export default function ProductsPage() {
@@ -234,16 +235,16 @@ export default function ProductsPage() {
 
     setUploadingImage(true);
     try {
-      const formData = new FormData();
-      formData.append('file', file);
+      const uploadData = new FormData();
+      uploadData.append('file', file);
 
       const res = await fetch('/api/upload/image', {
         method: 'POST',
-        body: formData,
+        body: uploadData,
       });
       const result = await res.json();
       if (result.success) {
-        setFormData({ ...formData, image_url: result.url });
+        setFormData((prev) => ({ ...prev, image_url: result.url }));
       } else {
         alert('图片上传失败');
       }

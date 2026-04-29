@@ -34,7 +34,7 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination';
-import { Plus, ArrowDownToLine, ArrowUpFromLine } from 'lucide-react';
+import { Plus, ArrowDownToLine, ArrowUpFromLine, Package } from 'lucide-react';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 

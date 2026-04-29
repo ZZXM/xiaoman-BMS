@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -103,6 +103,7 @@ export default function SettingsPage() {
   const [permissions, setPermissions] = useState<DictionaryItem[]>([]);
   const [permissionRole, setPermissionRole] = useState<string>('');
   const [rolePermissions, setRolePermissions] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     loadUser();
@@ -321,6 +322,14 @@ export default function SettingsPage() {
       }
     } catch (error) {
       console.error('Failed to submit dictionary:', error);
+    }
+  };
+
+  const handlePermissionChange = (code: string, checked: boolean) => {
+    if (checked) {
+      setRolePermissions([...rolePermissions, code]);
+    } else {
+      setRolePermissions(rolePermissions.filter((p: string) => p !== code));
     }
   };
 
@@ -674,6 +683,63 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        {/* 权限管理 */}
+        <TabsContent value="permissions" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h3 className="text-lg font-medium">权限管理</h3>
+            <Select value={permissionRole || ''} onValueChange={setPermissionRole}>
+              <SelectTrigger className="w-[200px]">
+                <SelectValue placeholder="选择角色" />
+              </SelectTrigger>
+              <SelectContent>
+                {roles.map((role) => (
+                  <SelectItem key={role.code} value={role.code}>
+                    {role.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {permissionRole && (
+            <Card>
+              <CardHeader>
+                <CardTitle>权限列表</CardTitle>
+                <CardDescription>
+                  选择 "{roles.find(r => r.code === permissionRole)?.name}" 可访问的页面
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {permissions.map((perm) => (
+                    <label
+                      key={perm.code}
+                      className="flex items-center space-x-2 p-2 border rounded cursor-pointer hover:bg-accent"
+                    >
+                      <Checkbox
+                        checked={rolePermissions.includes(perm.code)}
+                        onCheckedChange={(checked) => {
+                          if (checked) {
+                            setRolePermissions([...rolePermissions, perm.code]);
+                          } else {
+                            setRolePermissions(rolePermissions.filter(p => p !== perm.code));
+                          }
+                        }}
+                      />
+                      <span>{perm.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button onClick={handlePermissionSave} disabled={saving}>
+                  {saving ? '保存中...' : '保存权限'}
+                </Button>
+              </CardFooter>
+            </Card>
+          )}
+        </TabsContent>
       </Tabs>
 
       {/* 修改密码对话框 */}
@@ -759,49 +825,6 @@ export default function SettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      {/* 权限管理 */}
-      <TabsContent value="permissions" className="space-y-4">
-        <div className="flex justify-between items-center">
-          <h3 className="text-lg font-medium">权限管理</h3>
-          <Select value={permissionRole || ''} onValueChange={setPermissionRole}>
-            <SelectTrigger className="w-[200px]">
-              <SelectValue placeholder="选择角色" />
-            </SelectTrigger>
-            <SelectContent>
-              {roles.map((role) => (
-                <SelectItem key={role.id} value={role.code}>
-                  {role.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {permissionRole && (
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {permissions.map((perm) => {
-              const hasPerm = rolePermissions.includes(perm.code);
-              return (
-                <label
-                  key={perm.code}
-                  className="flex items-center gap-2 p-3 border rounded-lg cursor-pointer hover:bg-accent"
-                >
-                  <Checkbox
-                    checked={hasPerm}
-                    onCheckedChange={(checked) => handlePermissionChange(perm.code, !!checked)}
-                  />
-                  <span>{perm.name}</span>
-                </label>
-              );
-            })}
-          </div>
-        )}
-        {permissionRole && (
-          <Button onClick={handlePermissionSave} className="mt-4">
-            保存权限
-          </Button>
-        )}
-      </TabsContent>
 
       {/* 数据字典对话框 */}
       <Dialog open={dictDialogOpen} onOpenChange={setDictDialogOpen}>
