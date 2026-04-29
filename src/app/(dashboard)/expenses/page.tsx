@@ -101,7 +101,7 @@ export default function ExpensesPage() {
 
   const fetchExpenseTypes = async () => {
     try {
-      const res = await fetch('/api/dictionaries?type=expense_types');
+      const res = await fetch('/api/expense-types');
       const result = await res.json();
       if (result.success) {
         setExpenseTypes(result.data);

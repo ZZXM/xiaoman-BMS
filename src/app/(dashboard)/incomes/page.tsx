@@ -100,7 +100,7 @@ export default function IncomesPage() {
 
   const fetchIncomeTypes = async () => {
     try {
-      const res = await fetch('/api/dictionaries?type=income_types');
+      const res = await fetch('/api/income-types');
       const result = await res.json();
       if (result.success) {
         setIncomeTypes(result.data);
