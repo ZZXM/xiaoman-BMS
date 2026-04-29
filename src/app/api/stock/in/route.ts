@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
       .from('stock_in')
       .select(`
         *,
-        products(name, sku),
+        products(name, sku, image_url),
         users(real_name, username)
       `, { count: 'exact' });
 

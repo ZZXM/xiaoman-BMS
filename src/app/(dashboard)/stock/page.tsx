@@ -44,6 +44,7 @@ interface Product {
   sku: string;
   stock_quantity: string;
   unit: string;
+  image_url?: string;
 }
 
 interface StockRecord {
@@ -58,7 +59,7 @@ interface StockRecord {
   stock_in_date?: string;
   stock_out_date?: string;
   remark?: string;
-  products: { name: string; sku: string };
+  products: { name: string; sku: string; image_url?: string };
   users: { username: string; real_name: string };
   payment_methods?: { name: string };
 }
@@ -281,6 +282,7 @@ export default function StockPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>日期</TableHead>
+                <TableHead className="w-20">图片</TableHead>
                 <TableHead>商品</TableHead>
                 <TableHead>数量</TableHead>
                 <TableHead>{activeTab === 'in' ? '进货单价' : '出货单价'}</TableHead>
@@ -311,6 +313,19 @@ export default function StockPage() {
                       {format(
                         new Date(activeTab === 'in' ? item.stock_in_date! : item.stock_out_date!),
                         'yyyy-MM-dd'
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {item.products?.image_url ? (
+                        <img
+                          src={item.products.image_url}
+                          alt={item.products?.name}
+                          className="w-12 h-12 object-cover rounded"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 bg-gray-100 rounded flex items-center justify-center">
+                          <Package className="w-6 h-6 text-gray-400" />
+                        </div>
                       )}
                     </TableCell>
                     <TableCell>

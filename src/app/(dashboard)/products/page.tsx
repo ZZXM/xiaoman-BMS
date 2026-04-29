@@ -85,7 +85,9 @@ export default function ProductsPage() {
     stock_quantity: '0',
     min_stock: '0',
     description: '',
+    image_url: '',
   });
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   useEffect(() => {
     fetchCategories();
@@ -174,6 +176,7 @@ export default function ProductsPage() {
       stock_quantity: item.stock_quantity,
       min_stock: item.min_stock || '0',
       description: item.description || '',
+      image_url: item.image_url || '',
     });
     setDialogOpen(true);
   };
@@ -207,6 +210,7 @@ export default function ProductsPage() {
       stock_quantity: '0',
       min_stock: '0',
       description: '',
+      image_url: '',
     });
   };
 
@@ -222,6 +226,33 @@ export default function ProductsPage() {
       style: 'currency',
       currency: 'CNY',
     }).format(parseFloat(amount));
+  };
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch('/api/upload/image', {
+        method: 'POST',
+        body: formData,
+      });
+      const result = await res.json();
+      if (result.success) {
+        setFormData({ ...formData, image_url: result.url });
+      } else {
+        alert('图片上传失败');
+      }
+    } catch (error) {
+      console.error('Failed to upload image:', error);
+      alert('图片上传失败');
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const totalPages = Math.ceil(total / pageSize);
@@ -290,6 +321,7 @@ export default function ProductsPage() {
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-20">图片</TableHead>
                 <TableHead>商品名称</TableHead>
                 <TableHead>SKU</TableHead>
                 <TableHead>分类</TableHead>
@@ -303,19 +335,32 @@ export default function ProductsPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8">
+                  <TableCell colSpan={9} className="text-center py-8">
                     加载中...
                   </TableCell>
                 </TableRow>
               ) : list.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
+                  <TableCell colSpan={9} className="text-center py-8 text-muted-foreground">
                     暂无数据
                   </TableCell>
                 </TableRow>
               ) : (
                 list.map((item) => (
                   <TableRow key={item.id}>
+                    <TableCell>
+                      {item.image_url ? (
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          className="w-12 h-12 object-cover rounded border"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 bg-gray-100 rounded border flex items-center justify-center">
+                          <span className="text-gray-400 text-xs">无图</span>
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
                         {isLowStock(item) && (
@@ -509,6 +554,47 @@ export default function ProductsPage() {
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                 className="mt-1"
               />
+            </div>
+            <div>
+              <Label>商品图片</Label>
+              <div className="flex items-center gap-4 mt-1">
+                {formData.image_url ? (
+                  <div className="relative">
+                    <img
+                      src={formData.image_url}
+                      alt="商品图片"
+                      className="w-24 h-24 object-cover rounded border"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, image_url: '' })}
+                      className="absolute -top-2 -right-2 w-6 h-6 bg-red-500 text-white rounded-full text-xs flex items-center justify-center"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ) : (
+                  <div className="w-24 h-24 bg-gray-100 rounded border border-dashed flex items-center justify-center">
+                    <span className="text-gray-400 text-xs">无图</span>
+                  </div>
+                )}
+                <div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageUpload}
+                    disabled={uploadingImage}
+                    className="hidden"
+                    id="product-image-upload"
+                  />
+                  <label
+                    htmlFor="product-image-upload"
+                    className="inline-flex items-center px-4 py-2 bg-primary text-primary-foreground rounded cursor-pointer hover:bg-primary/90 text-sm"
+                  >
+                    {uploadingImage ? '上传中...' : '上传图片'}
+                  </label>
+                </div>
+              </div>
             </div>
           </div>
           <DialogFooter>
