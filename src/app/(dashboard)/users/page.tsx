@@ -64,6 +64,16 @@ export default function UsersPage() {
   const [passwordForm, setPasswordForm] = useState({ password: '', confirmPassword: '' });
   const [saving, setSaving] = useState(false);
 
+  // 用户表单类型（password可选）
+  type UserFormData = {
+    username: string;
+    real_name: string;
+    role: string;
+    phone: string;
+    email: string;
+    password?: string;
+  };
+
   const loadUsers = async () => {
     try {
       const token = localStorage.getItem('token');
@@ -128,7 +138,7 @@ export default function UsersPage() {
     }
   };
 
-  const saveUser = async (data: typeof form, id?: string) => {
+  const saveUser = async (data: UserFormData, id?: string) => {
     setSaving(true);
     try {
       const token = localStorage.getItem('token');

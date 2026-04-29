@@ -108,7 +108,7 @@ export default function SettingsPage() {
   useEffect(() => {
     loadUser();
     loadCategories();
-    loadDictionaries();
+    loadDictionaries(); // 加载所有字典数据
     loadRolesAndPermissions();
   }, []);
 
@@ -139,7 +139,8 @@ export default function SettingsPage() {
 
   const loadDictionaries = async () => {
     try {
-      const res = await fetch(`/api/dictionaries?type=${dictType}`);
+      // 加载所有字典数据，不带type过滤
+      const res = await fetch('/api/dictionaries');
       const result = await res.json();
       if (result.success) {
         setDictionaries(result.data);
@@ -589,14 +590,14 @@ export default function SettingsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {dictionaries.length === 0 ? (
+                  {dictionaries.filter(d => d.type === dictType).length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
                         暂无数据
                       </TableCell>
                     </TableRow>
                   ) : (
-                    dictionaries.map((item) => (
+                    dictionaries.filter(d => d.type === dictType).map((item) => (
                       <TableRow key={item.id}>
                         <TableCell className="font-medium">{item.name}</TableCell>
                         <TableCell className="text-muted-foreground">{item.code}</TableCell>
@@ -636,7 +637,7 @@ export default function SettingsPage() {
                 <CardTitle>角色字典</CardTitle>
                 <CardDescription>管理系统中的用户角色</CardDescription>
               </div>
-              <Button onClick={() => { setEditingDict(null); setDictForm({ name: '', code: 'user_roles', sort_order: dictionaries.filter(d => d.type === 'user_roles').length + 1 }); setDictDialogOpen(true); }}>
+              <Button onClick={() => { setDictType('user_roles'); setEditingDict(null); setDictForm({ name: '', code: 'user_roles', sort_order: dictionaries.filter(d => d.type === 'user_roles').length + 1 }); setDictDialogOpen(true); }}>
                 <Plus className="w-4 h-4 mr-2" />
                 添加角色
               </Button>
@@ -668,6 +669,7 @@ export default function SettingsPage() {
                         <TableCell>{dict.sort_order}</TableCell>
                         <TableCell className="text-right">
                           <Button variant="ghost" size="sm" onClick={() => {
+                            setDictType('user_roles');
                             setEditingDict(dict);
                             setDictForm({ name: dict.name, code: dict.code, sort_order: dict.sort_order });
                             setDictDialogOpen(true);

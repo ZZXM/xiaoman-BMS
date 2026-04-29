@@ -4,14 +4,19 @@ import { createClient } from '@/storage/database/supabase-client';
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const type = searchParams.get('type') || 'payment_methods';
+    const type = searchParams.get('type');
 
     const supabase = createClient();
-    const { data, error } = await supabase
+    let query = supabase
       .from('dictionaries')
       .select('*')
-      .eq('type', type)
       .order('sort_order', { ascending: true });
+
+    if (type) {
+      query = query.eq('type', type);
+    }
+
+    const { data, error } = await query;
 
     if (error) throw error;
 
