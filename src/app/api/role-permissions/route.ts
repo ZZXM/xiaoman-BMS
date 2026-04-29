@@ -48,14 +48,23 @@ export async function GET(request: NextRequest) {
   }
 }
 
+// POST 和 PUT 都处理权限保存
 export async function PUT(request: NextRequest) {
+  return handlePermissionSave(request);
+}
+
+export async function POST(request: NextRequest) {
+  return handlePermissionSave(request);
+}
+
+async function handlePermissionSave(request: NextRequest) {
   try {
     const supabase = createClient();
     const body = await request.json();
     const { role_code, permissions } = body;
     
     if (!role_code) {
-      return NextResponse.json({ error: '角色编码不能为空' }, { status: 400 });
+      return NextResponse.json({ success: false, error: '角色编码不能为空' }, { status: 400 });
     }
     
     // 删除该角色的所有权限
@@ -82,6 +91,7 @@ export async function PUT(request: NextRequest) {
     
     return NextResponse.json({ success: true, message: '权限设置成功' });
   } catch (error) {
+    console.error('Save permission error:', error);
     return NextResponse.json({ success: false, error: '保存权限失败' }, { status: 500 });
   }
 }
