@@ -4,13 +4,33 @@ import { createClient } from '@/storage/database/supabase-client';
 export async function GET(request: NextRequest) {
   try {
     const supabase = createClient();
+    const { searchParams } = new URL(request.url);
+    const roleCode = searchParams.get('role_code');
     
+    // 如果指定了角色编码，返回该角色的权限数组
+    if (roleCode) {
+      const { data: permissions, error } = await supabase
+        .from('role_permissions')
+        .select('permission_code')
+        .eq('role_code', roleCode);
+      
+      if (error) {
+        return NextResponse.json({ success: false, error: '获取权限失败' }, { status: 500 });
+      }
+      
+      return NextResponse.json({ 
+        success: true, 
+        data: permissions?.map(p => p.permission_code) || [] 
+      });
+    }
+    
+    // 否则返回所有角色的权限映射
     const { data: permissions, error } = await supabase
       .from('role_permissions')
       .select('role_code, permission_code');
     
     if (error) {
-      return NextResponse.json({ error: '获取权限失败' }, { status: 500 });
+      return NextResponse.json({ success: false, error: '获取权限失败' }, { status: 500 });
     }
     
     // 转换为角色 -> 权限列表的映射
@@ -24,7 +44,7 @@ export async function GET(request: NextRequest) {
     
     return NextResponse.json({ success: true, data: rolePermMap });
   } catch (error) {
-    return NextResponse.json({ error: '获取权限失败' }, { status: 500 });
+    return NextResponse.json({ success: false, error: '获取权限失败' }, { status: 500 });
   }
 }
 
@@ -56,12 +76,12 @@ export async function PUT(request: NextRequest) {
         .insert(insertData);
       
       if (error) {
-        return NextResponse.json({ error: '保存权限失败' }, { status: 500 });
+        return NextResponse.json({ success: false, error: '保存权限失败' }, { status: 500 });
       }
     }
     
     return NextResponse.json({ success: true, message: '权限设置成功' });
   } catch (error) {
-    return NextResponse.json({ error: '保存权限失败' }, { status: 500 });
+    return NextResponse.json({ success: false, error: '保存权限失败' }, { status: 500 });
   }
 }

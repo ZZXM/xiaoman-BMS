@@ -87,6 +87,14 @@ export async function POST(request: NextRequest) {
       user_agent: request.headers.get('user-agent') || '',
     });
 
+    // 查询用户角色对应的权限
+    const { data: rolePermissions } = await client
+      .from('role_permissions')
+      .select('permission_code')
+      .eq('role_code', user.role);
+
+    const permissions = rolePermissions?.map(p => p.permission_code) || [];
+
     // 返回用户信息（不包含密码）
     const { password: _, ...userWithoutPassword } = user;
     
@@ -95,13 +103,14 @@ export async function POST(request: NextRequest) {
       userId: user.id,
       username: user.username,
       role: user.role,
+      permissions,
       exp: Date.now() + 30 * 60 * 1000 // 30分钟后过期
     })).toString('base64');
 
     return NextResponse.json({
       success: true,
       data: {
-        user: userWithoutPassword,
+        user: { ...userWithoutPassword, permissions },
         token: sessionToken
       }
     });

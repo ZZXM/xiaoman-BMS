@@ -34,22 +34,11 @@ export default function LoginPage() {
         return;
       }
 
-      // 保存用户信息和token
+      // 保存用户信息和token（API已返回permissions）
       localStorage.setItem('user', JSON.stringify(result.data.user));
       localStorage.setItem('token', result.data.token);
-      
-      // 获取用户权限
-      try {
-        const permRes = await fetch('/api/role-permissions', {
-          headers: { 'Authorization': `Bearer ${result.data.token}` }
-        });
-        const permData = await permRes.json();
-        if (permData.success) {
-          localStorage.setItem('permissions', JSON.stringify(permData.data[result.data.user.role] || []));
-        }
-      } catch (e) {
-        console.error('获取权限失败', e);
-      }
+      // 权限已包含在user对象中，由后端返回
+      localStorage.setItem('permissions', JSON.stringify(result.data.user.permissions || []));
       
       router.push('/dashboard');
     } catch (err) {
