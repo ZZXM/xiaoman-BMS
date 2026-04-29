@@ -192,8 +192,17 @@ export default function SettingsPage() {
     }
   };
 
+  // 生成编码（基于UUID）
+  const generateCode = () => {
+    return 'CAT_' + Date.now().toString(36) + Math.random().toString(36).substring(2, 6).toUpperCase();
+  };
+
   // 分类管理
   const handleCategorySubmit = async () => {
+    if (!categoryForm.name.trim()) {
+      alert('请输入分类名称');
+      return;
+    }
     try {
       const url = editingCategory ? `/api/categories/${editingCategory.id}` : '/api/categories';
       const method = editingCategory ? 'PUT' : 'POST';
@@ -387,7 +396,7 @@ export default function SettingsPage() {
                 <Button
                   onClick={() => {
                     setEditingCategory(null);
-                    setCategoryForm({ name: '', code: '', is_expense: false });
+                    setCategoryForm({ name: '', code: generateCode(), is_expense: false });
                     setCategoryDialogOpen(true);
                   }}
                 >
@@ -609,11 +618,11 @@ export default function SettingsPage() {
             <div>
               <Label>分类编码</Label>
               <Input
-                placeholder="请输入分类编码"
                 value={categoryForm.code}
-                onChange={(e) => setCategoryForm({ ...categoryForm, code: e.target.value })}
-                className="mt-1"
+                disabled
+                className="mt-1 bg-muted"
               />
+              <p className="text-xs text-muted-foreground mt-1">编码由系统自动生成，不可修改</p>
             </div>
           </div>
           <DialogFooter>
