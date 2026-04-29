@@ -23,7 +23,6 @@ const navigation = [
   { name: '仪表盘', href: '/dashboard', icon: LayoutDashboard },
   { name: '收入记录', href: '/incomes', icon: Wallet },
   { name: '支出记录', href: '/expenses', icon: Receipt },
-  { name: '赊账管理', href: '/credit-records', icon: CreditCard },
   { name: '商品管理', href: '/products', icon: Package },
   { name: '进出货', href: '/stock', icon: ShoppingCart },
   { name: '统计报表', href: '/statistics', icon: BarChart3 },
