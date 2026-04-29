@@ -78,10 +78,15 @@ export default function UsersPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setUsers(data.data);
+        // API返回可能是数组或{data: [...]}格式
+        const userList = Array.isArray(data.data) ? data.data : (data.data?.users || []);
+        setUsers(userList);
+      } else {
+        setUsers([]);
       }
     } catch (error) {
       toast.error('获取用户列表失败');
+      setUsers([]);
     } finally {
       setLoading(false);
     }
