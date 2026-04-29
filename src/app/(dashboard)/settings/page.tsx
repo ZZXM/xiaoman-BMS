@@ -35,7 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Plus, Trash2, Edit, User, Settings as SettingsIcon, BookOpen, Shield } from 'lucide-react';
+import { Plus, Trash2, Edit, User, Settings as SettingsIcon, BookOpen, Shield, RefreshCw } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface UserProfile {
@@ -158,8 +158,14 @@ export default function SettingsPage() {
       ]);
       const rolesData = await rolesRes.json();
       const permsData = await permsRes.json();
-      if (rolesData.success) setRoles(rolesData.data);
-      if (permsData.success) setPermissions(permsData.data);
+      console.log('Roles data:', rolesData);
+      console.log('Perms data:', permsData);
+      if (rolesData.success && rolesData.data) {
+        setRoles(rolesData.data);
+      }
+      if (permsData.success && permsData.data) {
+        setPermissions(permsData.data);
+      }
     } catch (error) {
       console.error('Failed to load roles and permissions:', error);
     }
@@ -170,7 +176,8 @@ export default function SettingsPage() {
       const res = await fetch(`/api/role-permissions?role_code=${roleCode}`);
       const result = await res.json();
       if (result.success) {
-        setRolePermissions(result.data.map((p: { permission_code: string }) => p.permission_code));
+        // API现在返回字符串数组，直接使用
+        setRolePermissions(Array.isArray(result.data) ? result.data : []);
       }
     } catch (error) {
       console.error('Failed to load role permissions:', error);
@@ -690,18 +697,28 @@ export default function SettingsPage() {
         <TabsContent value="permissions" className="space-y-4">
           <div className="flex justify-between items-center">
             <h3 className="text-lg font-medium">权限管理</h3>
-            <Select value={permissionRole || ''} onValueChange={setPermissionRole}>
-              <SelectTrigger className="w-[200px]">
-                <SelectValue placeholder="选择角色" />
-              </SelectTrigger>
-              <SelectContent>
-                {roles.map((role) => (
-                  <SelectItem key={role.code} value={role.code}>
-                    {role.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => loadRolesAndPermissions()}>
+                <RefreshCw className="w-4 h-4 mr-1" />
+                刷新
+              </Button>
+              <Select value={permissionRole || ''} onValueChange={setPermissionRole}>
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="选择角色" />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.length === 0 ? (
+                    <SelectItem value="loading" disabled>加载中...</SelectItem>
+                  ) : (
+                    roles.map((role) => (
+                      <SelectItem key={role.code} value={role.code}>
+                        {role.name}
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
 
           {permissionRole && (
