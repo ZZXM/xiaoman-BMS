@@ -28,6 +28,13 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui/tabs';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Plus, Trash2, Edit, User, Settings as SettingsIcon, BookOpen, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
