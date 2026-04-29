@@ -279,8 +279,8 @@ export default function ProductsPage() {
       {/* 筛选条件 */}
       <Card>
         <CardContent className="pt-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="w-48">
               <Label>关键词</Label>
               <Input
                 placeholder="名称/SKU/条码..."
@@ -289,7 +289,7 @@ export default function ProductsPage() {
                 className="mt-1"
               />
             </div>
-            <div>
+            <div className="w-40">
               <Label>商品分类</Label>
               <Select value={categoryId} onValueChange={setCategoryId}>
                 <SelectTrigger className="mt-1">

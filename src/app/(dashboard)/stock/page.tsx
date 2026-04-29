@@ -244,8 +244,8 @@ export default function StockPage() {
       {/* 筛选条件 */}
       <Card>
         <CardContent className="pt-6">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <div>
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="w-40">
               <Label>关键词</Label>
               <Input
                 placeholder={activeTab === 'in' ? '供应商搜索...' : '客户搜索...'}
@@ -254,7 +254,7 @@ export default function StockPage() {
                 className="mt-1"
               />
             </div>
-            <div>
+            <div className="w-36">
               <Label>开始日期</Label>
               <Input
                 type="date"
@@ -263,7 +263,7 @@ export default function StockPage() {
                 className="mt-1"
               />
             </div>
-            <div>
+            <div className="w-36">
               <Label>结束日期</Label>
               <Input
                 type="date"

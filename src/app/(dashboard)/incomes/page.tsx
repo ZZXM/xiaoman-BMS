@@ -243,8 +243,8 @@ export default function IncomesPage() {
       {/* 筛选条件 */}
       <Card>
         <CardContent className="pt-6">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            <div>
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="w-40">
               <Label>关键词</Label>
               <Input
                 placeholder="备注搜索..."
@@ -253,7 +253,7 @@ export default function IncomesPage() {
                 className="mt-1"
               />
             </div>
-            <div>
+            <div className="w-32">
               <Label>收入类型</Label>
               <Select value={typeId} onValueChange={setTypeId}>
                 <SelectTrigger className="mt-1">
@@ -269,7 +269,7 @@ export default function IncomesPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
+            <div className="w-28">
               <Label>状态</Label>
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger className="mt-1">
@@ -283,7 +283,7 @@ export default function IncomesPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
+            <div className="w-36">
               <Label>开始日期</Label>
               <Input
                 type="date"
@@ -292,7 +292,7 @@ export default function IncomesPage() {
                 className="mt-1"
               />
             </div>
-            <div>
+            <div className="w-36">
               <Label>结束日期</Label>
               <Input
                 type="date"

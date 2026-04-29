@@ -246,8 +246,8 @@ export default function ExpensesPage() {
       {/* 筛选条件 */}
       <Card>
         <CardContent className="pt-6">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
-            <div>
+          <div className="flex flex-wrap items-end gap-4">
+            <div className="w-40">
               <Label>关键词</Label>
               <Input
                 placeholder="供应商/备注搜索..."
@@ -256,7 +256,7 @@ export default function ExpensesPage() {
                 className="mt-1"
               />
             </div>
-            <div>
+            <div className="w-32">
               <Label>支出类型</Label>
               <Select value={typeId} onValueChange={setTypeId}>
                 <SelectTrigger className="mt-1">
@@ -272,7 +272,7 @@ export default function ExpensesPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
+            <div className="w-28">
               <Label>状态</Label>
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger className="mt-1">
@@ -286,7 +286,7 @@ export default function ExpensesPage() {
                 </SelectContent>
               </Select>
             </div>
-            <div>
+            <div className="w-36">
               <Label>开始日期</Label>
               <Input
                 type="date"
@@ -295,7 +295,7 @@ export default function ExpensesPage() {
                 className="mt-1"
               />
             </div>
-            <div>
+            <div className="w-36">
               <Label>结束日期</Label>
               <Input
                 type="date"
