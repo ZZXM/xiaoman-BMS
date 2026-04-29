@@ -243,10 +243,12 @@ export default function ProductsPage() {
         body: uploadData,
       });
       const result = await res.json();
-      if (result.success) {
-        setFormData((prev) => ({ ...prev, image_url: result.url }));
+      console.log('Upload result:', result);
+      if (result.success && result.data?.url) {
+        setFormData((prev) => ({ ...prev, image_url: result.data.url }));
+        alert('图片上传成功');
       } else {
-        alert('图片上传失败');
+        alert(result.error || '图片上传失败');
       }
     } catch (error) {
       console.error('Failed to upload image:', error);
