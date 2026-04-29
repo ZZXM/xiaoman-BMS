@@ -608,6 +608,17 @@ export default function SettingsPage() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
+              <Label>分类编码</Label>
+              <Input
+                value={categoryForm.code || (editingCategory ? editingCategory.code : '系统自动生成')}
+                disabled
+                className="mt-1 bg-muted"
+              />
+              {!editingCategory && (
+                <p className="text-xs text-muted-foreground mt-1">编码由系统自动生成</p>
+              )}
+            </div>
+            <div>
               <Label>分类名称 *</Label>
               <Input
                 placeholder="请输入分类名称"
