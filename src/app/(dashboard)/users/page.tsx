@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Checkbox } from '@/components/ui/checkbox';
 import {
   Table,
   TableBody,
@@ -27,14 +26,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from '@/components/ui/tabs';
 import { toast } from 'sonner';
-import { Plus, Pencil, Trash2, Key, Shield } from 'lucide-react';
+import { Plus, Pencil, Trash2, Key } from 'lucide-react';
 
 interface User {
   id: string;
@@ -47,146 +40,177 @@ interface User {
   created_at: string;
 }
 
-interface Role {
-  code: string;
-  name: string;
-}
-
-interface Permission {
+interface Dictionary {
+  id: string;
   code: string;
   name: string;
 }
 
 export default function UsersPage() {
   const [users, setUsers] = useState<User[]>([]);
-  const [roles, setRoles] = useState<Role[]>([]);
-  const [permissions, setPermissions] = useState<Permission[]>([]);
-  const [rolePermissions, setRolePermissions] = useState<Record<string, string[]>>({});
+  const [roles, setRoles] = useState<Dictionary[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
-  const [permissionDialogOpen, setPermissionDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
-  const [editingRole, setEditingRole] = useState<string>('');
   const [form, setForm] = useState({
     username: '',
     password: '',
     real_name: '',
-    role: 'staff',
+    role: '',
     phone: '',
     email: '',
   });
-  const [passwordForm, setPasswordForm] = useState({
-    userId: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
-  const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [passwordForm, setPasswordForm] = useState({ password: '', confirmPassword: '' });
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      const user = JSON.parse(userStr);
-      setCurrentUser(user);
-    }
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
-    setLoading(true);
-    await Promise.all([fetchUsers(), fetchRoles(), fetchPermissions(), fetchRolePermissions()]);
-    setLoading(false);
-  };
-
-  const fetchUsers = async () => {
+  const loadUsers = async () => {
     try {
       const token = localStorage.getItem('token');
       const res = await fetch('/api/users', {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: token || '' },
       });
       const data = await res.json();
       if (data.success) {
-        const userList = Array.isArray(data.data) ? data.data : (data.data?.users || []);
-        setUsers(userList);
-      } else {
-        setUsers([]);
+        setUsers(data.data || []);
       }
     } catch (error) {
-      toast.error('获取用户列表失败');
-      setUsers([]);
+      toast.error('加载用户失败');
     }
   };
 
-  const fetchRoles = async () => {
+  const loadRoles = async () => {
     try {
       const token = localStorage.getItem('token');
       const res = await fetch('/api/dictionaries?type=user_roles', {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: { Authorization: token || '' },
       });
       const data = await res.json();
-      if (data.success) {
-        const roleList = (data.data || []).map((d: any) => ({
-          code: d.code,
-          name: d.name,
-        }));
-        setRoles(roleList);
-        if (roleList.length > 0 && !form.role) {
-          setForm((prev) => ({ ...prev, role: roleList[0].code }));
+      if (data.success && data.data.length > 0) {
+        setRoles(data.data);
+        // 设置默认角色为第一个
+        if (!form.role) {
+          setForm(prev => ({ ...prev, role: data.data[0].code }));
         }
       }
     } catch (error) {
-      console.error('获取角色列表失败');
+      console.error('加载角色失败', error);
     }
   };
 
-  const fetchPermissions = async () => {
+  useEffect(() => {
+    loadUsers();
+    loadRoles();
+    setLoading(false);
+  }, []);
+
+  const handleSubmit = async () => {
+    if (!form.username || (!form.password && !editingUser)) {
+      toast.error('请填写用户名和密码');
+      return;
+    }
+    if (!form.role) {
+      toast.error('请选择角色');
+      return;
+    }
+    if (editingUser && !form.password) {
+      // 编辑时不修改密码
+      const { password, ...submitData } = form;
+      submitData.role = form.role || roles[0]?.code;
+      await saveUser(submitData, editingUser.id);
+    } else {
+      if (form.password !== passwordForm.confirmPassword && form.password) {
+        toast.error('两次密码输入不一致');
+        return;
+      }
+      const submitData = { ...form, role: form.role || roles[0]?.code };
+      await saveUser(submitData, editingUser?.id);
+    }
+  };
+
+  const saveUser = async (data: typeof form, id?: string) => {
+    setSaving(true);
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/dictionaries?type=permissions', {
-        headers: { Authorization: `Bearer ${token}` },
+      const url = id ? `/api/users/${id}` : '/api/users';
+      const method = id ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: token || '',
+        },
+        body: JSON.stringify(data),
+      });
+      const result = await res.json();
+      if (result.success) {
+        toast.success(id ? '用户更新成功' : '用户创建成功');
+        setDialogOpen(false);
+        resetForm();
+        loadUsers();
+      } else {
+        toast.error(result.error || '操作失败');
+      }
+    } catch (error) {
+      toast.error('操作失败');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm('确定要删除该用户吗？')) return;
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`/api/users/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: token || '' },
       });
       const data = await res.json();
       if (data.success) {
-        setPermissions((data.data || []).map((d: any) => ({
-          code: d.code,
-          name: d.name,
-        })));
+        toast.success('用户删除成功');
+        loadUsers();
+      } else {
+        toast.error(data.error || '删除失败');
       }
     } catch (error) {
-      console.error('获取权限列表失败');
+      toast.error('删除失败');
     }
   };
 
-  const fetchRolePermissions = async () => {
+  const handlePasswordChange = async () => {
+    if (passwordForm.password !== passwordForm.confirmPassword) {
+      toast.error('两次密码输入不一致');
+      return;
+    }
+    if (passwordForm.password.length < 6) {
+      toast.error('密码长度不能少于6位');
+      return;
+    }
     try {
       const token = localStorage.getItem('token');
-      const res = await fetch('/api/role-permissions', {
-        headers: { Authorization: `Bearer ${token}` },
+      const res = await fetch(`/api/users/${editingUser?.id}/password`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: token || '',
+        },
+        body: JSON.stringify({ password: passwordForm.password }),
       });
       const data = await res.json();
       if (data.success) {
-        setRolePermissions(data.data || {});
+        toast.success('密码修改成功');
+        setPasswordDialogOpen(false);
+        setPasswordForm({ password: '', confirmPassword: '' });
+      } else {
+        toast.error(data.error || '修改失败');
       }
     } catch (error) {
-      console.error('获取角色权限失败');
+      toast.error('修改失败');
     }
   };
 
-  const handleAdd = () => {
-    setEditingUser(null);
-    setForm({
-      username: '',
-      password: '',
-      real_name: '',
-      role: roles[0]?.code || 'staff',
-      phone: '',
-      email: '',
-    });
-    setDialogOpen(true);
-  };
-
-  const handleEdit = (user: User) => {
+  const openEditDialog = (user: User) => {
     setEditingUser(user);
     setForm({
       username: user.username,
@@ -199,368 +223,151 @@ export default function UsersPage() {
     setDialogOpen(true);
   };
 
-  const handlePermissionEdit = (roleCode: string) => {
-    setEditingRole(roleCode);
-    setSelectedPermissions(rolePermissions[roleCode] || []);
-    setPermissionDialogOpen(true);
-  };
-
-  const handlePermissionSave = async () => {
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch('/api/role-permissions', {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          role_code: editingRole,
-          permissions: selectedPermissions,
-        }),
-      });
-      const data = await res.json();
-      if (data.success) {
-        toast.success('权限设置成功');
-        setPermissionDialogOpen(false);
-        fetchRolePermissions();
-        // 更新当前用户的本地存储权限
-        const currentUserData = JSON.parse(localStorage.getItem('user') || '{}');
-        if (currentUserData.role === editingRole) {
-          currentUserData.permissions = selectedPermissions;
-          localStorage.setItem('user', JSON.stringify(currentUserData));
-        }
-      } else {
-        toast.error(data.error || '设置失败');
-      }
-    } catch (error) {
-      toast.error('设置失败');
-    }
-  };
-
-  const handlePasswordChange = (user: User) => {
-    setPasswordForm({
-      userId: user.id,
-      newPassword: '',
-      confirmPassword: '',
-    });
+  const openPasswordDialog = (user: User) => {
+    setEditingUser(user);
     setPasswordDialogOpen(true);
   };
 
-  const handleSubmit = async () => {
-    if (!form.username) {
-      toast.error('请输入用户名');
-      return;
-    }
-    if (!editingUser && !form.password) {
-      toast.error('请输入密码');
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem('token');
-      const url = editingUser ? `/api/users/${editingUser.id}` : '/api/users';
-      const method = editingUser ? 'PUT' : 'POST';
-      
-      const body: any = {
-        username: form.username,
-        real_name: form.real_name,
-        role: form.role,
-        phone: form.phone || null,
-        email: form.email || null,
-      };
-      
-      if (form.password) {
-        body.password = form.password;
-      }
-
-      const res = await fetch(url, {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(body),
-      });
-      
-      const data = await res.json();
-      if (data.success) {
-        toast.success(editingUser ? '更新成功' : '添加成功');
-        setDialogOpen(false);
-        fetchUsers();
-      } else {
-        toast.error(data.error || '操作失败');
-      }
-    } catch (error) {
-      toast.error('操作失败');
-    }
+  const resetForm = () => {
+    setEditingUser(null);
+    setForm({
+      username: '',
+      password: '',
+      real_name: '',
+      role: roles[0]?.code || '',
+      phone: '',
+      email: '',
+    });
+    setPasswordForm({ password: '', confirmPassword: '' });
   };
 
-  const handlePasswordSubmit = async () => {
-    if (!passwordForm.newPassword) {
-      toast.error('请输入新密码');
-      return;
-    }
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      toast.error('两次密码不一致');
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/users/${passwordForm.userId}/password`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ password: passwordForm.newPassword }),
-      });
-      
-      const data = await res.json();
-      if (data.success) {
-        toast.success('密码修改成功');
-        setPasswordDialogOpen(false);
-      } else {
-        toast.error(data.error || '操作失败');
-      }
-    } catch (error) {
-      toast.error('操作失败');
-    }
-  };
-
-  const handleDelete = async (user: User) => {
-    if (!confirm(`确定要删除用户 "${user.username}" 吗？`)) return;
-    
-    try {
-      const token = localStorage.getItem('token');
-      const res = await fetch(`/api/users/${user.id}`, {
-        method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      
-      const data = await res.json();
-      if (data.success) {
-        toast.success('删除成功');
-        fetchUsers();
-      } else {
-        toast.error(data.error || '删除失败');
-      }
-    } catch (error) {
-      toast.error('删除失败');
-    }
-  };
-
-  const getRoleName = (code: string) => {
-    const role = roles.find((r) => r.code === code);
-    return role?.name || code;
+  const getRoleName = (roleCode: string) => {
+    const role = roles.find(r => r.code === roleCode);
+    return role?.name || roleCode;
   };
 
   return (
     <div className="p-6">
-      <Tabs defaultValue="users" className="w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="users">用户列表</TabsTrigger>
-          <TabsTrigger value="roles">角色权限</TabsTrigger>
-        </TabsList>
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">用户管理</h1>
+        <Button
+          onClick={() => {
+            resetForm();
+            setDialogOpen(true);
+          }}
+        >
+          <Plus className="w-4 h-4 mr-2" />
+          添加用户
+        </Button>
+      </div>
 
-        <TabsContent value="users">
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-bold">用户管理</h1>
-            {currentUser?.role === 'admin' && (
-              <Button onClick={handleAdd}>
-                <Plus className="w-4 h-4 mr-2" />
-                添加用户
-              </Button>
+      <div className="bg-white rounded-lg border">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>用户名</TableHead>
+              <TableHead>姓名</TableHead>
+              <TableHead>角色</TableHead>
+              <TableHead>手机</TableHead>
+              <TableHead>邮箱</TableHead>
+              <TableHead>状态</TableHead>
+              <TableHead>创建时间</TableHead>
+              <TableHead className="text-right">操作</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {users.map(user => (
+              <TableRow key={user.id}>
+                <TableCell>{user.username}</TableCell>
+                <TableCell>{user.real_name || '-'}</TableCell>
+                <TableCell>{getRoleName(user.role)}</TableCell>
+                <TableCell>{user.phone || '-'}</TableCell>
+                <TableCell>{user.email || '-'}</TableCell>
+                <TableCell>
+                  <span
+                    className={`px-2 py-1 rounded text-xs ${
+                      user.is_active ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+                    }`}
+                  >
+                    {user.is_active ? '启用' : '禁用'}
+                  </span>
+                </TableCell>
+                <TableCell>{new Date(user.created_at).toLocaleDateString()}</TableCell>
+                <TableCell className="text-right">
+                  <Button variant="ghost" size="sm" onClick={() => openEditDialog(user)}>
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => openPasswordDialog(user)}>
+                    <Key className="w-4 h-4" />
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => handleDelete(user.id)}>
+                    <Trash2 className="w-4 h-4 text-red-500" />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+            {users.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={8} className="text-center py-8 text-gray-500">
+                  暂无数据
+                </TableCell>
+              </TableRow>
             )}
-          </div>
-
-          <div className="bg-white rounded-lg shadow">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>用户名</TableHead>
-                  <TableHead>姓名</TableHead>
-                  <TableHead>角色</TableHead>
-                  <TableHead>电话</TableHead>
-                  <TableHead>邮箱</TableHead>
-                  <TableHead>状态</TableHead>
-                  <TableHead>创建时间</TableHead>
-                  <TableHead>操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {users.map((user) => (
-                  <TableRow key={user.id}>
-                    <TableCell>{user.username}</TableCell>
-                    <TableCell>{user.real_name || '-'}</TableCell>
-                    <TableCell>{getRoleName(user.role)}</TableCell>
-                    <TableCell>{user.phone || '-'}</TableCell>
-                    <TableCell>{user.email || '-'}</TableCell>
-                    <TableCell>
-                      {user.is_active ? (
-                        <span className="text-green-600">启用</span>
-                      ) : (
-                        <span className="text-red-600">禁用</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {new Date(user.created_at).toLocaleDateString()}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex gap-2">
-                        {currentUser?.role === 'admin' && (
-                          <>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleEdit(user)}
-                            >
-                              <Pencil className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handlePasswordChange(user)}
-                            >
-                              <Key className="w-4 h-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => handleDelete(user)}
-                              className="text-red-600 hover:text-red-700"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {users.length === 0 && !loading && (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-gray-500">
-                      暂无数据
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </TabsContent>
-
-        <TabsContent value="roles">
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-bold">角色权限管理</h1>
-          </div>
-
-          <div className="bg-white rounded-lg shadow">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>角色编码</TableHead>
-                  <TableHead>角色名称</TableHead>
-                  <TableHead>权限</TableHead>
-                  <TableHead>操作</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {roles.map((role) => (
-                  <TableRow key={role.code}>
-                    <TableCell className="font-mono">{role.code}</TableCell>
-                    <TableCell className="font-medium">{role.name}</TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap gap-1">
-                        {(rolePermissions[role.code] || []).map((perm) => {
-                          const permName = permissions.find((p) => p.code === perm)?.name || perm;
-                          return (
-                            <span key={perm} className="px-2 py-0.5 bg-blue-100 text-blue-700 text-xs rounded">
-                              {permName}
-                            </span>
-                          );
-                        })}
-                        {(!rolePermissions[role.code] || rolePermissions[role.code].length === 0) && (
-                          <span className="text-gray-400 text-sm">暂无权限</span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {currentUser?.role === 'admin' && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handlePermissionEdit(role.code)}
-                        >
-                          <Shield className="w-4 h-4 mr-1" />
-                          设置权限
-                        </Button>
-                      )}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {roles.length === 0 && !loading && (
-                  <TableRow>
-                    <TableCell colSpan={4} className="text-center py-8 text-gray-500">
-                      暂无角色数据，请在系统设置中添加
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </TabsContent>
-      </Tabs>
+          </TableBody>
+        </Table>
+      </div>
 
       {/* 添加/编辑用户对话框 */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {editingUser ? '编辑用户' : '添加用户'}
-            </DialogTitle>
+            <DialogTitle>{editingUser ? '编辑用户' : '添加用户'}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
               <Label>用户名 *</Label>
               <Input
-                placeholder="请输入用户名"
                 value={form.username}
-                onChange={(e) => setForm({ ...form, username: e.target.value })}
-                className="mt-1"
+                onChange={e => setForm({ ...form, username: e.target.value })}
+                placeholder="请输入用户名"
               />
             </div>
             <div>
-              <Label>密码 {editingUser ? '' : '*'}</Label>
+              <Label>密码 {editingUser && '(留空则不修改)'}</Label>
               <Input
                 type="password"
-                placeholder={editingUser ? '留空则不修改密码' : '请输入密码'}
                 value={form.password}
-                onChange={(e) => setForm({ ...form, password: e.target.value })}
-                className="mt-1"
+                onChange={e => setForm({ ...form, password: e.target.value })}
+                placeholder={editingUser ? '留空不修改密码' : '请输入密码'}
               />
             </div>
+            {editingUser && (
+              <div>
+                <Label>确认密码</Label>
+                <Input
+                  type="password"
+                  value={passwordForm.confirmPassword}
+                  onChange={e => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                  placeholder="请再次输入密码"
+                />
+              </div>
+            )}
             <div>
               <Label>姓名</Label>
               <Input
-                placeholder="请输入姓名"
                 value={form.real_name}
-                onChange={(e) => setForm({ ...form, real_name: e.target.value })}
-                className="mt-1"
+                onChange={e => setForm({ ...form, real_name: e.target.value })}
+                placeholder="请输入姓名"
               />
             </div>
             <div>
               <Label>角色 *</Label>
-              <Select
-                value={form.role}
-                onValueChange={(value) => setForm({ ...form, role: value })}
-              >
-                <SelectTrigger className="mt-1">
+              <Select value={form.role} onValueChange={value => setForm({ ...form, role: value })}>
+                <SelectTrigger>
                   <SelectValue placeholder="请选择角色" />
                 </SelectTrigger>
                 <SelectContent>
-                  {roles.map((role) => (
+                  {roles.map(role => (
                     <SelectItem key={role.code} value={role.code}>
                       {role.name}
                     </SelectItem>
@@ -569,22 +376,19 @@ export default function UsersPage() {
               </Select>
             </div>
             <div>
-              <Label>电话</Label>
+              <Label>手机</Label>
               <Input
-                placeholder="请输入电话"
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                className="mt-1"
+                onChange={e => setForm({ ...form, phone: e.target.value })}
+                placeholder="请输入手机号"
               />
             </div>
             <div>
               <Label>邮箱</Label>
               <Input
-                type="email"
-                placeholder="请输入邮箱"
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="mt-1"
+                onChange={e => setForm({ ...form, email: e.target.value })}
+                placeholder="请输入邮箱"
               />
             </div>
           </div>
@@ -592,8 +396,8 @@ export default function UsersPage() {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
               取消
             </Button>
-            <Button onClick={handleSubmit}>
-              确定
+            <Button onClick={handleSubmit} disabled={saving}>
+              {saving ? '保存中...' : '保存'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -603,31 +407,25 @@ export default function UsersPage() {
       <Dialog open={passwordDialogOpen} onOpenChange={setPasswordDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>修改密码</DialogTitle>
+            <DialogTitle>修改密码 - {editingUser?.username}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div>
-              <Label>新密码 *</Label>
+              <Label>新密码</Label>
               <Input
                 type="password"
+                value={passwordForm.password}
+                onChange={e => setPasswordForm({ ...passwordForm, password: e.target.value })}
                 placeholder="请输入新密码"
-                value={passwordForm.newPassword}
-                onChange={(e) =>
-                  setPasswordForm({ ...passwordForm, newPassword: e.target.value })
-                }
-                className="mt-1"
               />
             </div>
             <div>
-              <Label>确认密码 *</Label>
+              <Label>确认密码</Label>
               <Input
                 type="password"
-                placeholder="请再次输入密码"
                 value={passwordForm.confirmPassword}
-                onChange={(e) =>
-                  setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })
-                }
-                className="mt-1"
+                onChange={e => setPasswordForm({ ...passwordForm, confirmPassword: e.target.value })}
+                placeholder="请再次输入新密码"
               />
             </div>
           </div>
@@ -635,48 +433,7 @@ export default function UsersPage() {
             <Button variant="outline" onClick={() => setPasswordDialogOpen(false)}>
               取消
             </Button>
-            <Button onClick={handlePasswordSubmit}>
-              确定
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* 权限设置对话框 */}
-      <Dialog open={permissionDialogOpen} onOpenChange={setPermissionDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>设置角色权限 - {getRoleName(editingRole)}</DialogTitle>
-          </DialogHeader>
-          <div className="py-4 max-h-96 overflow-y-auto">
-            <div className="space-y-3">
-              {permissions.map((perm) => (
-                <div key={perm.code} className="flex items-center space-x-3">
-                  <Checkbox
-                    id={perm.code}
-                    checked={selectedPermissions.includes(perm.code)}
-                    onCheckedChange={(checked) => {
-                      if (checked) {
-                        setSelectedPermissions([...selectedPermissions, perm.code]);
-                      } else {
-                        setSelectedPermissions(selectedPermissions.filter((p) => p !== perm.code));
-                      }
-                    }}
-                  />
-                  <Label htmlFor={perm.code} className="cursor-pointer">
-                    {perm.name}
-                  </Label>
-                </div>
-              ))}
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setPermissionDialogOpen(false)}>
-              取消
-            </Button>
-            <Button onClick={handlePermissionSave}>
-              保存
-            </Button>
+            <Button onClick={handlePasswordChange}>确认修改</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
