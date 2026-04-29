@@ -72,7 +72,7 @@ export default function UsersPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setUsers(data.data || []);
+        setUsers(data.data?.list || []);
       }
     } catch (error) {
       toast.error('加载用户失败');
