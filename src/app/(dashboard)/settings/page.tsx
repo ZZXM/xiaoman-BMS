@@ -98,10 +98,17 @@ export default function SettingsPage() {
     sort_order: 0,
   });
 
+  // 权限管理
+  const [roles, setRoles] = useState<DictionaryItem[]>([]);
+  const [permissions, setPermissions] = useState<DictionaryItem[]>([]);
+  const [permissionRole, setPermissionRole] = useState<string>('');
+  const [rolePermissions, setRolePermissions] = useState<string[]>([]);
+
   useEffect(() => {
     loadUser();
     loadCategories();
     loadDictionaries();
+    loadRolesAndPermissions();
   }, []);
 
   const loadUser = () => {
@@ -141,9 +148,42 @@ export default function SettingsPage() {
     }
   };
 
+  const loadRolesAndPermissions = async () => {
+    try {
+      const [rolesRes, permsRes] = await Promise.all([
+        fetch('/api/dictionaries?type=user_roles'),
+        fetch('/api/dictionaries?type=permissions'),
+      ]);
+      const rolesData = await rolesRes.json();
+      const permsData = await permsRes.json();
+      if (rolesData.success) setRoles(rolesData.data);
+      if (permsData.success) setPermissions(permsData.data);
+    } catch (error) {
+      console.error('Failed to load roles and permissions:', error);
+    }
+  };
+
+  const loadRolePermissions = async (roleCode: string) => {
+    try {
+      const res = await fetch(`/api/role-permissions?role_code=${roleCode}`);
+      const result = await res.json();
+      if (result.success) {
+        setRolePermissions(result.data.map((p: { permission_code: string }) => p.permission_code));
+      }
+    } catch (error) {
+      console.error('Failed to load role permissions:', error);
+    }
+  };
+
   useEffect(() => {
     loadDictionaries();
   }, [dictType]);
+
+  useEffect(() => {
+    if (permissionRole) {
+      loadRolePermissions(permissionRole);
+    }
+  }, [permissionRole]);
 
   const handleProfileUpdate = async () => {
     try {
@@ -281,6 +321,28 @@ export default function SettingsPage() {
       }
     } catch (error) {
       console.error('Failed to submit dictionary:', error);
+    }
+  };
+
+  const handlePermissionSave = async () => {
+    if (!permissionRole) return;
+    try {
+      const res = await fetch('/api/role-permissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          role_code: permissionRole,
+          permissions: rolePermissions,
+        }),
+      });
+      const result = await res.json();
+      if (result.success) {
+        alert('权限保存成功');
+      } else {
+        alert(result.error);
+      }
+    } catch (error) {
+      console.error('Failed to save permissions:', error);
     }
   };
 
@@ -733,6 +795,11 @@ export default function SettingsPage() {
               );
             })}
           </div>
+        )}
+        {permissionRole && (
+          <Button onClick={handlePermissionSave} className="mt-4">
+            保存权限
+          </Button>
         )}
       </TabsContent>
 
