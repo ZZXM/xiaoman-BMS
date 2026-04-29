@@ -115,7 +115,7 @@ export default function ProductsPage() {
         pageSize: String(pageSize),
       });
       if (searchKeyword) params.append('keyword', searchKeyword);
-      if (categoryId) params.append('categoryId', categoryId);
+      if (categoryId && categoryId !== 'all') params.append('categoryId', categoryId);
       if (lowStock) params.append('lowStock', 'true');
 
       const res = await fetch(`/api/products?${params}`);
@@ -261,7 +261,7 @@ export default function ProductsPage() {
                   <SelectValue placeholder="全部分类" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">全部分类</SelectItem>
+                  <SelectItem value="all">全部分类</SelectItem>
                   {categories.map((cat) => (
                     <SelectItem key={cat.id} value={cat.id}>
                       {cat.name}

@@ -130,8 +130,8 @@ export default function ExpensesPage() {
         pageSize: String(pageSize),
       });
       if (searchKeyword) params.append('keyword', searchKeyword);
-      if (typeId) params.append('typeId', typeId);
-      if (status) params.append('status', status);
+      if (typeId && typeId !== 'all') params.append('typeId', typeId);
+      if (status && status !== 'all') params.append('status', status);
       if (startDate) params.append('startDate', startDate);
       if (endDate) params.append('endDate', endDate);
 
@@ -262,7 +262,7 @@ export default function ExpensesPage() {
                   <SelectValue placeholder="全部类型" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">全部类型</SelectItem>
+                  <SelectItem value="all">全部类型</SelectItem>
                   {expenseTypes.map((type) => (
                     <SelectItem key={type.id} value={type.id}>
                       {type.name}
@@ -278,7 +278,7 @@ export default function ExpensesPage() {
                   <SelectValue placeholder="全部状态" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">全部状态</SelectItem>
+                  <SelectItem value="all">全部状态</SelectItem>
                   <SelectItem value="pending">待审核</SelectItem>
                   <SelectItem value="approved">已通过</SelectItem>
                   <SelectItem value="rejected">已驳回</SelectItem>

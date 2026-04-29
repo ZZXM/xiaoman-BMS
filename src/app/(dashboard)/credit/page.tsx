@@ -139,7 +139,7 @@ export default function CreditManagementPage() {
         pageSize: String(pageSize),
       });
       if (searchKeyword) params.append('keyword', searchKeyword);
-      if (status) params.append('status', status);
+      if (status && status !== 'all') params.append('status', status);
 
       const res = await fetch(`/api/credit-records?${params}`);
       const result = await res.json();
@@ -310,7 +310,7 @@ export default function CreditManagementPage() {
                   <SelectValue placeholder="全部状态" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">全部状态</SelectItem>
+                  <SelectItem value="all">全部状态</SelectItem>
                   <SelectItem value="pending">待还款</SelectItem>
                   <SelectItem value="partial">部分还款</SelectItem>
                   <SelectItem value="paid">已结清</SelectItem>
